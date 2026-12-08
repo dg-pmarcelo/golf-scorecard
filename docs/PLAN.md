@@ -40,12 +40,13 @@ Status legend: [ ] todo, [x] done.
 - No migrations: there is no saved data to carry over. The old `golf-scorecard-v1` key is ignored.
 
 ## Phase 3: modules
-- [ ] Split `app.js` into:
-      `js/main.js`, `js/domain/{rules,stats}.js`, `js/data/{schema,store,export}.js`,
-      `js/ui/{dom,router,effects}.js`, `js/ui/views/{hole,card,history,settings}.js`.
-- [ ] Move CSS from `index.html` into `css/styles.css`.
-- [ ] Modern syntax (`const`/`let`, arrow functions); iOS 16+ supports it natively.
-- [ ] Service worker precaches every module.
+- [x] Split `app.js` into:
+      `js/main.js`, `js/state.js`, `js/domain/{rules,stats}.js`, `js/data/{schema,store,export}.js`,
+      `js/ui/{dom,router,effects,theme}.js`, `js/ui/views/{hole,card,history,settings}.js`.
+- [x] Move CSS from `index.html` into `css/styles.css`.
+- [x] Modern syntax (`const`/`let`, arrow functions); iOS 16+ supports it natively.
+- [x] Service worker precaches every module; a unit test fails if one is missing.
+- [x] Offline e2e test (service worker on, network off).
 
 ## Phase 4: other improvements
 - [ ] One update flow: views read state and call actions; actions change state, save, and

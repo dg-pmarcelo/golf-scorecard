@@ -1,0 +1,175 @@
+// Hole view: one hole at a time with big tap targets. The default screen.
+import { HOLES, fmtVs, showsFairwayRow, scoringZoneTarget, vsPar } from '../../domain/rules.js';
+import { summary } from '../../domain/stats.js';
+import { state, save, currentRound, setCurrentHole } from '../../state.js';
+import { el, button, clear } from '../dom.js';
+import { buzz, celebrate } from '../effects.js';
+import { go, currentView } from '../router.js';
+
+const root = () => document.getElementById('view-hole');
+
+// After the last score tap: wait, celebrate (if earned), then auto-advance.
+const SETTLE_MS = 1200;
+const ADVANCE_AFTER_EFFECT_MS = 1900;
+const ADVANCE_MS = 600;
+let autoTimer = null;
+
+export const cancelAutoAdvance = () => clearTimeout(autoTimer);
+
+function moveTo(i) {
+  cancelAutoAdvance();
+  setCurrentHole(i);
+  renderHole();
+  window.scrollTo(0, 0);
+}
+
+function scheduleAfterScore(round, hole) {
+  const at = round.currentHole;
+  const stillHere = () => currentView() === 'hole' && round.currentHole === at;
+  autoTimer = setTimeout(() => {
+    if (!stillHere()) return;
+    const played = celebrate(hole, state.settings.celebrations);
+    if (state.settings.autoAdvance && at < HOLES - 1) {
+      autoTimer = setTimeout(() => stillHere() && moveTo(at + 1), played ? ADVANCE_AFTER_EFFECT_MS : ADVANCE_MS);
+    }
+  }, SETTLE_MS);
+}
+
+/** Exclusive buttons; tapping the selected one clears it. options: [value, text, aria-label, bad?]. */
+function choiceRow(hole, field, options) {
+  return el(
+    'div',
+    { className: 'ctl' },
+    options.map(([value, text, label, bad]) => {
+      const sel = hole[field] === value;
+      return button(
+        text,
+        () => {
+          buzz();
+          hole[field] = sel ? null : value;
+          save();
+          renderHole();
+        },
+        { className: 'opt' + (sel ? ' sel' : '') + (sel && bad ? ' bad' : ''), 'aria-label': label, 'aria-pressed': String(sel) }
+      );
+    })
+  );
+}
+
+/** − value + control. Score starts at par on the first +; putts can go to 0; below min clears. */
+function stepper(round, hole, field, min) {
+  const bump = (delta) => {
+    buzz();
+    cancelAutoAdvance();
+    if (hole[field] === null) {
+      if (delta > 0) hole[field] = field === 'score' && hole.par ? hole.par : Math.max(1, min);
+      else if (min === 0) hole[field] = 0;
+      else return;
+    } else {
+      const n = hole[field] + delta;
+      hole[field] = n < min ? null : n;
+    }
+    save();
+    renderHole();
+    if (field === 'score' && hole.score !== null) scheduleAfterScore(round, hole);
+  };
+  const val = el('div', { className: 'val', textContent: hole[field] === null ? '\u2013' : String(hole[field]) });
+  const vs = field === 'score' ? vsPar(hole) : null;
+  if (vs !== null) val.appendChild(el('small', { textContent: fmtVs(vs) }));
+  return el('div', { className: 'ctl' }, [
+    button('\u2212', () => bump(-1), { className: 'opt step', 'aria-label': 'Decrease ' + field }),
+    val,
+    button('+', () => bump(1), { className: 'opt step', 'aria-label': 'Increase ' + field })
+  ]);
+}
+
+function panel(label, sub, ctl) {
+  const l = el('div', { className: 'plabel', textContent: label });
+  if (sub) l.appendChild(el('span', { className: 'sub', textContent: sub }));
+  return el('div', { className: 'panel' }, [l, ctl]);
+}
+
+function stripText(round) {
+  const s = summary(round);
+  if (!s.played) return 'No scores yet';
+  return 'Through ' + s.played + ': Score ' + s.score + (s.vsHoles ? ' (' + fmtVs(s.vs) + ')' : '') + ' \u00b7 Putts ' + s.putts;
+}
+
+export function renderHole() {
+  const round = currentRound();
+  const i = round.currentHole;
+  const hole = round.holes[i];
+  const last = i === HOLES - 1;
+  const view = root();
+  clear(view);
+
+  // Spacer balances the back button so the title stays centered.
+  view.appendChild(
+    el('div', { className: 'bar' }, [
+      button('\u2039 Card', () => go('card'), { className: 'tool' }),
+      el('div', { className: 'title', textContent: 'Hole ' + (i + 1) }),
+      el('div', { className: 'spacer' })
+    ])
+  );
+  view.appendChild(el('div', { className: 'strip', textContent: stripText(round) }));
+
+  view.appendChild(panel('Par', '', choiceRow(hole, 'par', [3, 4, 5].map((p) => [p, String(p), 'Par ' + p]))));
+
+  if (showsFairwayRow(hole.par)) {
+    view.appendChild(
+      panel(
+        'Fairway hit',
+        'arrow = missed that way',
+        choiceRow(hole, 'fairway', [
+          ['hit', '\u2713', 'Fairway hit'],
+          ['left', '\u2190', 'Missed left', true],
+          ['right', '\u2192', 'Missed right', true],
+          ['short', '\u2193', 'Missed short', true]
+        ])
+      )
+    );
+  }
+
+  const target = scoringZoneTarget(hole.par);
+  view.appendChild(
+    panel(
+      'Scoring Zone',
+      target === null ? 'set par for target' : 'reach 100 in ' + target,
+      choiceRow(hole, 'scoringZone', [
+        ['pass', '\u2713', 'Scoring Zone passed'],
+        ['fail', '\u2717', 'Scoring Zone failed', true]
+      ])
+    )
+  );
+  view.appendChild(
+    panel(
+      'Convert',
+      'hole out in 3 from 100',
+      choiceRow(hole, 'convert', [
+        ['pass', '\u2713', 'Convert passed'],
+        ['fail', '\u2717', 'Convert failed', true]
+      ])
+    )
+  );
+  view.appendChild(panel('Putts', '', stepper(round, hole, 'putts', 0)));
+  view.appendChild(panel('Score', '', stepper(round, hole, 'score', 1)));
+
+  const prev = button(
+    '\u2190',
+    () => {
+      buzz();
+      moveTo(i - 1);
+    },
+    { disabled: i === 0, 'aria-label': 'Previous hole' }
+  );
+  const next = button(
+    last ? 'Finish' : '\u2192',
+    () => {
+      buzz();
+      if (last) go('card');
+      else moveTo(i + 1);
+    },
+    { 'aria-label': last ? 'Finish round' : 'Next hole', className: last ? 'finish' : '' }
+  );
+  view.appendChild(el('div', { className: 'holenav' }, [prev, next]));
+}

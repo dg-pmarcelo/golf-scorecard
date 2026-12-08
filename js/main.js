@@ -1,0 +1,21 @@
+// Entry point: wires the screens together and starts the app.
+import { state } from './state.js';
+import { applyTheme } from './ui/theme.js';
+import { keepScreenAwake } from './ui/effects.js';
+import { startRouter, onNavigate } from './ui/router.js';
+import { renderHole, cancelAutoAdvance } from './ui/views/hole.js';
+import { renderCard } from './ui/views/card.js';
+import { renderHistory, bindHistoryActions } from './ui/views/history.js';
+import { renderSettings } from './ui/views/settings.js';
+
+const SCREENS = { hole: renderHole, card: renderCard, history: renderHistory, settings: renderSettings };
+
+applyTheme(state.settings.theme);
+keepScreenAwake();
+bindHistoryActions();
+onNavigate(cancelAutoAdvance);
+startRouter((name) => SCREENS[name]());
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {}); // offline support is optional
+}

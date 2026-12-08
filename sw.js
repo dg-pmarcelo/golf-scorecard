@@ -1,32 +1,37 @@
-// Bump CACHE when deploying changes so installed copies pick up new files.
-var CACHE = 'golf-scorecard-v16';
-var FILES = [
-  './', 'index.html', 'app.js', 'manifest.webmanifest',
+// Service worker: makes the app work offline after the first visit.
+// Bump CACHE whenever site files change so installed copies pick up the update,
+// and list every file the site serves in FILES (tests/unit/sw.test.js checks this).
+const CACHE = 'golf-scorecard-v17';
+const FILES = [
+  './', 'index.html', 'manifest.webmanifest', 'css/styles.css',
+  'js/main.js', 'js/state.js',
   'js/domain/rules.js', 'js/domain/stats.js',
-  'js/data/export.js', 'js/data/schema.js', 'js/data/store.js',
+  'js/data/schema.js', 'js/data/store.js', 'js/data/export.js',
+  'js/ui/dom.js', 'js/ui/effects.js', 'js/ui/router.js', 'js/ui/theme.js',
+  'js/ui/views/hole.js', 'js/ui/views/card.js', 'js/ui/views/history.js', 'js/ui/views/settings.js',
   'icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'
 ];
 
-self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }));
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
   self.skipWaiting();
 });
 
-self.addEventListener('activate', function (e) {
-  e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
-  }));
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
   self.clients.claim();
 });
 
-// Network first so updates show up when online; cache is the offline fallback.
-self.addEventListener('fetch', function (e) {
+// Network first so updates show up when online; the cache is the offline fallback.
+self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(e.request).then(function (res) {
-      var copy = res.clone();
-      caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
-      return res;
-    }).catch(function () { return caches.match(e.request); })
+    fetch(e.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(e.request))
   );
 });

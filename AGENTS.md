@@ -30,12 +30,23 @@ Instructions for AI coding agents (Claude, Kiro, others) and humans.
     npm start                                # serve at http://localhost:8000
 
 ## Layout
-- `index.html`, `app.js`: page and UI code.
-- `js/domain/`: golf rules and stats (pure functions, no DOM).
+- `index.html`: page skeleton (one `<section id="view-NAME">` per screen). `css/styles.css`: all styles.
+- `js/main.js`: entry point; wires screens to the router.
+- `js/state.js`: loaded data and settings, plus `save()` helpers. Views change state through it.
+- `js/domain/`: golf rules (`rules.js`) and totals/stats (`stats.js`). Pure functions, no DOM.
 - `js/data/schema.js`: the saved data format (documented at the top), factories, validation.
-  Change the format only here, and bump `SCHEMA_VERSION` with a migration if real data exists.
+  Change the format only here, and bump `SCHEMA_VERSION` with a migration once real data exists.
 - `js/data/store.js`: the only code that touches localStorage. Keys `golf-scorecard:data`
   and `golf-scorecard:settings`.
 - `js/data/export.js`: CSV export (pure functions).
-- `sw.js`: offline cache. `manifest.webmanifest` and icons: home-screen install.
+- `js/ui/`: DOM helpers (`dom.js`), hash router (`router.js`), theme, effects (celebrations,
+  haptics, wake lock), and one module per screen in `js/ui/views/`.
+- `sw.js`: offline cache (list every served file in `FILES`). `manifest.webmanifest` and icons:
+  home-screen install.
 - `tests/unit/` (`node --test`), `tests/e2e/` (`@playwright/test`, config in `playwright.config.js`).
+
+## Conventions
+- Build DOM with `el()`/`button()` from `js/ui/dom.js`; never assign user text to `innerHTML`.
+- Element ids must not equal a view name (`hole`, `card`, `history`, `settings`), or the
+  browser scrolls to them on navigation.
+- Rules and calculations go in `js/domain/` with unit tests, not in view code.
