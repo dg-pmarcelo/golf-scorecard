@@ -1,0 +1,48 @@
+{
+  "id": "6a69d5af-d052-46f8-b46e-055863116f46",
+  "name": "Leesville Municipal Golf Course",
+  "course_name": "Leesville Municipal Golf Course",
+  "city": "Leesville",
+  "state": "LA",
+  "par": 35,
+  "holes": 9,
+  "scorecard": [
+    {
+      "hole": 1,
+      "par": 4
+    },
+    {
+      "hole": 2,
+      "par": 3
+    },
+    {
+      "hole": 3,
+      "par": 4
+    },
+    {
+      "hole": 4,
+      "par": 3
+    },
+    {
+      "hole": 5,
+      "par": 4
+    },
+    {
+      "hole": 6,
+      "par": 4
+    },
+    {
+      "hole": 7,
+      "par": 4
+    },
+    {
+      "hole": 8,
+      "par": 5
+    },
+    {
+      "hole": 9,
+      "par": 4
+    }
+  ],
+  "_license": "ODbL-1.0"
+}

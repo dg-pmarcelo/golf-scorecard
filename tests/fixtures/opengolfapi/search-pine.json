@@ -1,0 +1,86 @@
+{
+  "courses": [
+    {
+      "id": "a0704a8f-4321-4476-88fb-18be6ea925fd",
+      "name": "Pine Oaks Golf Club",
+      "course_name": "Pine Oaks Golf Club",
+      "city": null,
+      "state": "MA",
+      "par": 34
+    },
+    {
+      "id": "6e129b2c-6d3a-48c8-955e-51134fde6b42",
+      "name": "Pines Course",
+      "course_name": "Pines Course",
+      "city": null,
+      "state": null,
+      "par": null
+    },
+    {
+      "id": "6cc478e4-cf7a-4e14-81c1-00c61cecbf37",
+      "name": "Nannup Pineridge Golf Club",
+      "course_name": "Nannup Pineridge Golf Club",
+      "city": null,
+      "state": null,
+      "par": null
+    },
+    {
+      "id": "d9495751-f33f-4970-88a0-bb2ea54a92c5",
+      "name": "Nannup Pineridge Golf Course",
+      "course_name": "Nannup Pineridge Golf Course",
+      "city": null,
+      "state": null,
+      "par": null
+    },
+    {
+      "id": "579f1fce-65b5-4075-b34d-fa5b4e7b8c7d",
+      "name": "South Pines Golf Club",
+      "course_name": "South Pines Golf Club",
+      "city": null,
+      "state": null,
+      "par": null
+    },
+    {
+      "id": "ffe5e6db-e493-4125-b7dc-5f603a0300f3",
+      "name": "RACV Royal Pines Resort Golf Course",
+      "course_name": "RACV Royal Pines Resort Golf Course",
+      "city": null,
+      "state": null,
+      "par": null
+    },
+    {
+      "id": "b4279f02-4239-4465-8cf2-6e7b5acbd189",
+      "name": "Pine Hill Golf Club Toledo",
+      "course_name": "Pine Hill Golf Club Toledo",
+      "city": null,
+      "state": null,
+      "par": null
+    },
+    {
+      "id": "8710c755-2733-4b9f-8693-e748891b1c9d",
+      "name": "Pines of Georgina Golf Course",
+      "course_name": "Pines of Georgina Golf Course",
+      "city": null,
+      "state": null,
+      "par": null
+    },
+    {
+      "id": "8e488410-16ad-4a6a-afee-919a2ceb1a00",
+      "name": "Century Pines Golf Course",
+      "course_name": "Century Pines Golf Course",
+      "city": null,
+      "state": null,
+      "par": null
+    },
+    {
+      "id": "ea02ec4e-7978-4635-bfaa-c2d3f5ffdfd1",
+      "name": "Northern Pines Golf Course",
+      "course_name": "Northern Pines Golf Course",
+      "city": null,
+      "state": null,
+      "par": null
+    }
+  ],
+  "total": 496,
+  "_license": "ODbL-1.0"
+}

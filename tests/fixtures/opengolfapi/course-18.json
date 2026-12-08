@@ -1,0 +1,84 @@
+{
+  "id": "40977ee8-33ee-4195-b6a2-99a4ca83c2bc",
+  "name": "Pebble Beach Golf Links",
+  "course_name": "Pebble Beach Golf Links",
+  "city": "Pebble Beach",
+  "state": "CA",
+  "par": 72,
+  "holes": 18,
+  "scorecard": [
+    {
+      "hole": 1,
+      "par": 4
+    },
+    {
+      "hole": 2,
+      "par": 5
+    },
+    {
+      "hole": 3,
+      "par": 4
+    },
+    {
+      "hole": 4,
+      "par": 4
+    },
+    {
+      "hole": 5,
+      "par": 3
+    },
+    {
+      "hole": 6,
+      "par": 5
+    },
+    {
+      "hole": 7,
+      "par": 3
+    },
+    {
+      "hole": 8,
+      "par": 4
+    },
+    {
+      "hole": 9,
+      "par": 4
+    },
+    {
+      "hole": 10,
+      "par": 4
+    },
+    {
+      "hole": 11,
+      "par": 4
+    },
+    {
+      "hole": 12,
+      "par": 3
+    },
+    {
+      "hole": 13,
+      "par": 4
+    },
+    {
+      "hole": 14,
+      "par": 5
+    },
+    {
+      "hole": 15,
+      "par": 4
+    },
+    {
+      "hole": 16,
+      "par": 4
+    },
+    {
+      "hole": 17,
+      "par": 3
+    },
+    {
+      "hole": 18,
+      "par": 5
+    }
+  ],
+  "_license": "ODbL-1.0"
+}

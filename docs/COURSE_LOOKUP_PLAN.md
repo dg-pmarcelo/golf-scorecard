@@ -112,8 +112,8 @@ No test calls the real API. Unit tests inject a fake `fetch`; browser tests inte
 
 Each step: `npm test` passes, commit, push to `main`, confirm CI is green.
 
-- [ ] 1. Fixtures: save trimmed real responses (18-hole, 9-hole, no scorecard, search, 404).
-- [ ] 2. `course.js` + `course-api.js` with unit tests (no UI yet).
+- [x] 1. Fixtures: save trimmed real responses (18-hole, 9-hole, no scorecard, search, 404).
+- [x] 2. `course.js` + `course-api.js` with unit tests (no UI yet).
 - [ ] 3. Schema/store: `round.course`, saved courses list, with unit tests.
 - [ ] 4. `course-fill.js` + actions, with unit tests.
 - [ ] 5. Search panel UI, CSP update, attribution, and browser tests for the main flows.

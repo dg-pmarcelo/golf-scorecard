@@ -1,0 +1,14 @@
+{
+  "courses": [
+    {
+      "id": "40977ee8-33ee-4195-b6a2-99a4ca83c2bc",
+      "name": "Pebble Beach Golf Links",
+      "course_name": "Pebble Beach Golf Links",
+      "city": "Pebble Beach",
+      "state": "CA",
+      "par": 72
+    }
+  ],
+  "total": 1,
+  "_license": "ODbL-1.0"
+}
