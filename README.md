@@ -3,7 +3,7 @@
 Static web app, no backend. Rounds and settings live in the browser's localStorage (format: `js/data/schema.js`).
 Use Export > JSON (backup) and Import to back up and restore; Export > CSV is for spreadsheets.
 
-Rows: Par, Fairway hit, Scoring Zone, Convert, Putts, Score.
+Rows: Par, Fairway hit, Scoring Zone, Convert, Shanks, Putts, Score.
 
 - Scoring Zone: reach the 100-yard mark in par minus 2 shots (par 5 in 3, par 4 in 2, par 3 in 1).
 - Convert: hole out in 3 shots from 100 yards.

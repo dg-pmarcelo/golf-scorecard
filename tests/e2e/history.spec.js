@@ -24,7 +24,9 @@ test('lists rounds newest first with a summary line', async ({ page }) => {
   const items = page.locator('#historyList li');
   await expect(items).toHaveCount(2);
   await expect(items.nth(0)).toContainText('Muni • open');
-  await expect(items.nth(0)).toContainText('Through 2 · Score 10 (+2) · Putts 4 · FW 2/2 · Zone 2 · Convert 2');
+  await expect(items.nth(0)).toContainText(
+    'Through 2 · Score 10 (+2) · Putts 4 · FW 2/2 · Zone 2 · Convert 2 · Shanks 0'
+  );
   await expect(items.nth(0).getByRole('button', { name: 'Resume' })).toBeVisible();
   await expect(items.nth(1)).toContainText('Score 90 (+18)');
   await expect(items.nth(1).getByRole('button', { name: 'Open' })).toBeVisible();
@@ -41,6 +43,7 @@ test('stats average completed rounds and chart the trend', async ({ page }) => {
   await expect(stats).toContainText(/Rounds\s*2/);
   await expect(stats).toContainText(/Avg score\s*81 \(\+9\)/);
   await expect(stats).toContainText(/Avg putts\s*36/);
+  await expect(stats).toContainText(/Avg shanks\s*0/);
   await expect(stats).toContainText(/Fairways\s*50%/);
   await expect(stats).toContainText(/Scoring Zone\s*100%/);
   await expect(stats).toContainText(/Convert\s*0%/);
@@ -97,9 +100,9 @@ test.describe('export and import', () => {
       .readFileSync(file, 'utf8')
       .replace(/^\ufeff/, '')
       .split('\r\n');
-    expect(lines[0]).toBe('date,round,hole,par,fairway,scoring_zone,convert,putts,score,vs_par');
+    expect(lines[0]).toBe('date,round,hole,par,fairway,scoring_zone,convert,shanks,putts,score,vs_par');
     expect(lines).toHaveLength(20);
-    expect(lines[1]).toBe('2026-01-01,"North, ""Old""",1,4,left,pass,fail,2,5,1');
+    expect(lines[1]).toBe('2026-01-01,"North, ""Old""",1,4,left,pass,fail,,2,5,1');
     await expect(page.locator('#exportMenu')).toBeHidden();
   });
 

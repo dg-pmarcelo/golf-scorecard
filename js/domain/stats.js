@@ -24,6 +24,7 @@ export function summary(round) {
   const s = {
     played: 0,
     score: 0,
+    shanks: 0,
     putts: 0,
     vs: 0,
     vsHoles: 0,
@@ -33,6 +34,7 @@ export function summary(round) {
     convert: 0
   };
   for (const h of round.holes) {
+    s.shanks += num(h.shanks);
     s.putts += num(h.putts);
     if (h.scoringZone === 'pass') s.scoringZone++;
     if (h.convert === 'pass') s.convert++;
@@ -70,6 +72,7 @@ export function completedStats(rounds) {
     rounds: n,
     avgScore: sum('score') / n,
     avgVs: withPar.length ? withPar.reduce((a, s) => a + s.vs, 0) / withPar.length : null,
+    avgShanks: sum('shanks') / n,
     avgPutts: sum('putts') / n,
     fairwayRate: ratio(sum('fairways'), sum('fairwayChances')),
     scoringZoneRate: sum('scoringZone') / (HOLES * n),

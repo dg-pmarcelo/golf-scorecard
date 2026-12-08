@@ -26,6 +26,7 @@ test('newRound is 18 blank holes dated today', () => {
     fairway: null,
     scoringZone: null,
     convert: null,
+    shanks: null,
     putts: null,
     score: null
   });
@@ -111,4 +112,21 @@ test('newId falls back when randomUUID is unavailable (plain HTTP)', async () =>
   } finally {
     globalThis.crypto.randomUUID = real;
   }
+});
+
+test('holes saved before shanks existed load with shanks blank', () => {
+  const d = newData(NOW);
+  for (const h of d.rounds[0].holes) delete h.shanks;
+  d.rounds[0].holes[0].score = 4;
+  const v = validateData(d);
+  assert.equal(v.rounds[0].holes[0].shanks, null);
+  assert.equal(v.rounds[0].holes[0].score, 4);
+});
+
+test('shanks must be a whole number from 0', () => {
+  const d = newData(NOW);
+  d.rounds[0].holes[0].shanks = 0;
+  assert.equal(validateData(d).rounds[0].holes[0].shanks, 0);
+  d.rounds[0].holes[0].shanks = -1;
+  assert.throws(() => validateData(d), /shanks/);
 });

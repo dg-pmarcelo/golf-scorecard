@@ -58,7 +58,7 @@ function choiceRow(index, hole, field, options) {
   );
 }
 
-/** − value + control. Score starts at par on the first +; putts can go to 0; below min clears. */
+/** − value + control. Score starts at par on the first +; shanks and putts can go to 0; below min clears. */
 /** The value after tapping − or + on a stepper, or undefined for no change. */
 function stepped(hole, field, min, delta) {
   const v = hole[field];
@@ -175,6 +175,7 @@ export function renderHole() {
       ])
     )
   );
+  view.appendChild(panel('Shanks', '', stepper(round, hole, 'shanks', 0)));
   view.appendChild(panel('Putts', '', stepper(round, hole, 'putts', 0)));
   view.appendChild(panel('Score', '', stepper(round, hole, 'score', 1)));
 

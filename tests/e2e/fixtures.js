@@ -27,6 +27,7 @@ export const blankHole = (fields = {}) => ({
   fairway: null,
   scoringZone: null,
   convert: null,
+  shanks: null,
   putts: null,
   score: null,
   ...fields

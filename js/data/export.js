@@ -19,6 +19,7 @@ export const CSV_HEADER = [
   'fairway',
   'scoring_zone',
   'convert',
+  'shanks',
   'putts',
   'score',
   'vs_par'
@@ -34,7 +35,7 @@ export function toCsv(rounds) {
     r.holes.forEach((h, i) => {
       const fairway = h.par !== null && !hasFairway(h.par) ? null : h.fairway;
       lines.push(
-        [r.date, r.name, i + 1, h.par, fairway, h.scoringZone, h.convert, h.putts, h.score, vsPar(h)]
+        [r.date, r.name, i + 1, h.par, fairway, h.scoringZone, h.convert, h.shanks, h.putts, h.score, vsPar(h)]
           .map(csvField)
           .join(',')
       );

@@ -65,7 +65,7 @@ test('fairway and game choices are exclusive and toggle off', async ({ page }) =
 });
 
 test('score stepper starts at par and shows vs par', async ({ page }) => {
-  const scoreVal = view(page, 'hole').locator('.val').nth(1);
+  const scoreVal = view(page, 'hole').locator('.val').nth(2);
   await btn(page, 'Par 4').click();
   await btn(page, 'Increase score').click();
   await expect(scoreVal).toHaveText(/^4\s*E$/);
@@ -77,7 +77,7 @@ test('score stepper starts at par and shows vs par', async ({ page }) => {
 });
 
 test('score below 1 clears it; putts can be 0', async ({ page }) => {
-  const [putts, score] = [0, 1].map((i) => view(page, 'hole').locator('.val').nth(i));
+  const [putts, score] = [1, 2].map((i) => view(page, 'hole').locator('.val').nth(i));
   await btn(page, 'Decrease score').click();
   await expect(score).toHaveText('–');
   await btn(page, 'Increase score').click(); // no par: starts at 1
@@ -125,4 +125,26 @@ test('entries and current hole survive a reload', async ({ page }) => {
   await expect(btn(page, 'Missed right')).toHaveAttribute('aria-pressed', 'true');
   await openCard(page);
   await expect(page.locator('#sum-score-0')).toHaveText('5');
+});
+
+test('shanks stepper counts from 0 and shows in the card totals', async ({ page }) => {
+  const shanks = view(page, 'hole').locator('.val').nth(0);
+  await expect(shanks).toHaveText('–');
+  await btn(page, 'Increase shanks').click();
+  await btn(page, 'Increase shanks').click();
+  await expect(shanks).toHaveText('2');
+  await btn(page, 'Decrease shanks').click();
+  await btn(page, 'Decrease shanks').click();
+  await expect(shanks).toHaveText('0');
+  await btn(page, 'Decrease shanks').click();
+  await expect(shanks).toHaveText('–');
+  await btn(page, 'Increase shanks').click();
+  await openCard(page);
+  await expect(page.locator('#sum-shanks-0')).toHaveText('1');
+  await expect(page.locator('#totals')).toContainText(/Shanks\s*1/);
+});
+
+test('the hole screen still fits a phone without scrolling', async ({ page }) => {
+  const nav = await view(page, 'hole').locator('.holenav').boundingBox();
+  expect(nav.y + nav.height).toBeLessThanOrEqual(page.viewportSize().height);
 });

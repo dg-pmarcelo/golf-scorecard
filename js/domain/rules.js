@@ -5,6 +5,7 @@ export const HOLES = 18;
 // Rows in display order. Hole fields use the same ids (see js/data/schema.js).
 // type: 'num' = number entry, 'mark' = tap to cycle through `cycle`.
 // sum: 'sum' adds the numbers; 'count' counts holes whose mark equals `pass`.
+// zeroOk: 0 is a real entry (otherwise a typed 0 counts as blank).
 export const ROWS = [
   { id: 'par', label: 'Par', type: 'num', sum: 'sum' },
   {
@@ -17,7 +18,8 @@ export const ROWS = [
   },
   { id: 'scoringZone', label: 'Scoring Zone', type: 'mark', sum: 'count', pass: 'pass', cycle: [null, 'pass', 'fail'] },
   { id: 'convert', label: 'Convert', type: 'mark', sum: 'count', pass: 'pass', cycle: [null, 'pass', 'fail'] },
-  { id: 'putts', label: 'Putts', type: 'num', sum: 'sum' },
+  { id: 'shanks', label: 'Shanks', type: 'num', sum: 'sum', zeroOk: true },
+  { id: 'putts', label: 'Putts', type: 'num', sum: 'sum', zeroOk: true },
   { id: 'score', label: 'Score', type: 'num', sum: 'sum' }
 ];
 

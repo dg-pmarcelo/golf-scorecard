@@ -28,6 +28,7 @@ test('entries are saved as typed values under the data key', async ({ page }) =>
     fairway: 'short',
     scoringZone: 'pass',
     convert: null,
+    shanks: null,
     putts: 1,
     score: 4
   });

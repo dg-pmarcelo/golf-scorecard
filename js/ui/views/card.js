@@ -20,11 +20,11 @@ function paintMark(btn, row, hole) {
   }
 }
 
-/** Parse a typed cell. Blank is null; a 0 score is treated as blank (putts may be 0). */
+/** Parse a typed cell. Blank is null; 0 counts as blank unless the row allows it (shanks, putts). */
 function parseCell(row, text) {
   const n = parseInt(text, 10);
   if (Number.isNaN(n)) return null;
-  return n === 0 && row.id !== 'putts' ? null : n;
+  return n === 0 && !row.zeroOk ? null : n;
 }
 
 function numberCell(row, h, hole, label) {
@@ -107,6 +107,7 @@ function renderTotals(round) {
     ['Par', t('par')],
     ['Score', t('score') + (s.vsHoles ? ' (' + fmtVs(s.vs) + ')' : '')],
     ['Fairways', t('fairway') + (fw ? ' / ' + fw : '')],
+    ['Shanks', t('shanks')],
     ['Putts', t('putts')],
     ['Scoring Zone', t('scoringZone') + ' / ' + HOLES],
     ['Convert', t('convert') + ' / ' + HOLES]

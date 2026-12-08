@@ -56,17 +56,22 @@ test('Out, In and totals add up; fairways only count par 4 and 5', async ({ page
   await input(page, 'Score', 1).fill('6');
   await input(page, 'Score', 10).fill('5');
   await input(page, 'Putts', 10).fill('2');
+  await input(page, 'Shanks', 2).fill('1');
+  await input(page, 'Shanks', 11).fill('0');
 
   await expect(page.locator('#sum-par-0')).toHaveText('12');
   await expect(page.locator('#sum-fairway-0')).toHaveText('2');
   await expect(page.locator('#sum-score-0')).toHaveText('6');
   await expect(page.locator('#sum-score-9')).toHaveText('5');
   await expect(page.locator('#sum-putts-9')).toHaveText('2');
+  await expect(page.locator('#sum-shanks-0')).toHaveText('1');
+  await expect(input(page, 'Shanks', 11)).toHaveValue('0');
 
   const totals = page.locator('#totals');
   await expect(totals).toContainText(/Score\s*11 \(\+1\)/);
   await expect(totals).toContainText(/Fairways\s*2 \/ 2/);
   await expect(totals).toContainText(/Putts\s*2/);
+  await expect(totals).toContainText(/Shanks\s*1/);
 });
 
 test('tapping a hole number opens that hole', async ({ page }) => {

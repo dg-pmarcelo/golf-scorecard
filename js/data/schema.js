@@ -4,7 +4,7 @@
 // Rounds data (version 1):
 //   { version: 1, currentRoundId: string, rounds: Round[] }   (at least one round)
 //   Round: { id: string, name: string, date: 'YYYY-MM-DD', currentHole: 0..17, holes: Hole[18] }
-//   Hole:  { par, putts, score: integer | null,
+//   Hole:  { par, shanks, putts, score: integer | null,
 //            fairway: 'hit' | 'left' | 'right' | 'short' | null,
 //            scoringZone, convert: 'pass' | 'fail' | null }
 //
@@ -24,6 +24,7 @@ import { HOLES } from '../domain/rules.js';
  * @property {Fairway | null} fairway
  * @property {Game | null} scoringZone
  * @property {Game | null} convert
+ * @property {number | null} shanks
  * @property {number | null} putts
  * @property {number | null} score
  */
@@ -57,7 +58,15 @@ export const THEMES = ['system', 'light', 'dark'];
 
 const today = (now) => new Date(now).toISOString().slice(0, 10);
 
-export const newHole = () => ({ par: null, fairway: null, scoringZone: null, convert: null, putts: null, score: null });
+export const newHole = () => ({
+  par: null,
+  fairway: null,
+  scoringZone: null,
+  convert: null,
+  shanks: null,
+  putts: null,
+  score: null
+});
 
 /**
  * A unique round id (random, so rounds created in the same millisecond don't collide).
@@ -117,6 +126,8 @@ function validateHole(h, path) {
     fairway: oneOfOrNull(h.fairway, FAIRWAY_VALUES, `${path}.fairway`),
     scoringZone: oneOfOrNull(h.scoringZone, GAME_VALUES, `${path}.scoringZone`),
     convert: oneOfOrNull(h.convert, GAME_VALUES, `${path}.convert`),
+    // Added after launch: holes saved before then have no shanks field.
+    shanks: intOrNull(h.shanks ?? null, `${path}.shanks`, 0, 99),
     putts: intOrNull(h.putts, `${path}.putts`, 0, 99),
     score: intOrNull(h.score, `${path}.score`, 1, 99)
   };

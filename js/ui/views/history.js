@@ -48,6 +48,7 @@ function renderStats() {
     ['Rounds', st.rounds],
     ['Avg score', round1(st.avgScore) + (st.avgVs === null ? '' : ' (' + fmtVs(Math.round(st.avgVs * 10) / 10) + ')')],
     ['Avg putts', round1(st.avgPutts)],
+    ['Avg shanks', round1(st.avgShanks)],
     ['Fairways', pct(st.fairwayRate)],
     ['Scoring Zone', pct(st.scoringZoneRate)],
     ['Convert', pct(st.convertRate)]
@@ -64,22 +65,15 @@ function renderStats() {
 
 function roundDetail(s) {
   if (!s.played) return 'No scores yet';
-  return (
-    (s.played < HOLES ? 'Through ' + s.played + ' \u00b7 ' : '') +
-    'Score ' +
-    s.score +
-    (s.vsHoles ? ' (' + fmtVs(s.vs) + ')' : '') +
-    ' \u00b7 Putts ' +
-    s.putts +
-    ' \u00b7 FW ' +
-    s.fairways +
-    '/' +
-    s.fairwayChances +
-    ' \u00b7 Zone ' +
-    s.scoringZone +
-    ' \u00b7 Convert ' +
-    s.convert
-  );
+  return [
+    ...(s.played < HOLES ? ['Through ' + s.played] : []),
+    'Score ' + s.score + (s.vsHoles ? ' (' + fmtVs(s.vs) + ')' : ''),
+    'Putts ' + s.putts,
+    'FW ' + s.fairways + '/' + s.fairwayChances,
+    'Zone ' + s.scoringZone,
+    'Convert ' + s.convert,
+    'Shanks ' + s.shanks
+  ].join(' \u00b7 ');
 }
 
 function roundItem(r) {
