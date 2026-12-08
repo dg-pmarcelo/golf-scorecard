@@ -1,7 +1,7 @@
 // Shared Playwright helpers. Every test fails if the page throws or logs a console error.
 import { test as base, expect } from '@playwright/test';
 
-export const KEY = 'golf-scorecard-v1';
+export const KEYS = { data: 'golf-scorecard:data', settings: 'golf-scorecard:settings' };
 
 export const test = base.extend({
   page: async ({ page }, use) => {
@@ -17,7 +17,7 @@ export const test = base.extend({
 
 export { expect };
 
-export const blankHole = (fields = {}) => ({ par: '', fw: '', g1: '', g2: '', putts: '', score: '', ...fields });
+export const blankHole = (fields = {}) => ({ par: null, fairway: null, scoringZone: null, convert: null, putts: null, score: null, ...fields });
 
 /** A full 18-hole round; `holeFn(i)` returns the fields for hole i. */
 export function makeRound(id, holeFn = () => ({}), extra = {}) {
@@ -25,16 +25,26 @@ export function makeRound(id, holeFn = () => ({}), extra = {}) {
     id: String(id),
     name: '',
     date: '2026-01-01',
-    hole: 0,
+    currentHole: 0,
     holes: Array.from({ length: 18 }, (_, i) => blankHole(holeFn(i))),
     ...extra
   };
 }
 
-/** Replace stored data and reload so the app starts from it. */
-export async function seed(page, state, path = '/') {
+/** Saved-data wrapper: rounds plus which one is open (defaults to the last). */
+export const dataOf = (rounds, currentRoundId = rounds[rounds.length - 1].id) => ({ version: 1, currentRoundId, rounds });
+
+/** Replace stored data (and optionally settings), then reload so the app starts from it. */
+export async function seed(page, data, path = '/', settings = null) {
   await page.goto(path);
-  await page.evaluate(([k, s]) => localStorage.setItem(k, JSON.stringify(s)), [KEY, state]);
+  await page.evaluate(
+    ([keys, d, st]) => {
+      localStorage.clear();
+      localStorage.setItem(keys.data, JSON.stringify(d));
+      if (st) localStorage.setItem(keys.settings, JSON.stringify({ version: 1, ...st }));
+    },
+    [KEYS, data, settings]
+  );
   await page.reload();
 }
 

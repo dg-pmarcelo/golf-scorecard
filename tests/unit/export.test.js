@@ -23,8 +23,10 @@ test('csvField defuses spreadsheet formulas but keeps negative numbers', () => {
 test('toCsv writes a header and one row per hole', () => {
   const r = round(
     [
-      hole({ par: '4', fw: 'left', g1: 'ok', g2: 'no', putts: '2', score: '5' }),
-      hole({ par: '3', fw: 'ok', g1: 'ok', putts: '1', score: '2' })
+      hole({ par: 4, fairway: 'left', scoringZone: 'pass', convert: 'fail', putts: 2, score: 5 }),
+      hole({ par: 3, fairway: 'hit', scoringZone: 'pass', putts: 1, score: 2 }),
+      hole(),
+      hole({ fairway: 'short', score: 4 })
     ],
     { name: 'Pebble, North', date: '2026-01-02' }
   );
@@ -32,15 +34,8 @@ test('toCsv writes a header and one row per hole', () => {
   assert.equal(lines[0], CSV_HEADER.join(','));
   assert.equal(lines.length, 1 + 18 + 1); // header, holes, trailing newline
   assert.equal(lines[1], '2026-01-02,"Pebble, North",1,4,left,pass,fail,2,5,1');
-  // Par 3: fairway left blank even if marked; vs par -1
-  assert.equal(lines[2], '2026-01-02,"Pebble, North",2,3,,pass,,1,2,-1');
+  assert.equal(lines[2], '2026-01-02,"Pebble, North",2,3,,pass,,1,2,-1'); // par 3: no fairway
   assert.equal(lines[3], '2026-01-02,"Pebble, North",3,,,,,,,');
+  assert.equal(lines[4], '2026-01-02,"Pebble, North",4,,short,,,,4,'); // no par: keep fairway, no vs par
   assert.equal(lines[19], '');
-});
-
-test('toCsv maps every fairway mark', () => {
-  const marks = ['ok', 'left', 'right', 'down', 'no'];
-  const r = round(marks.map((fw) => hole({ par: '4', fw })));
-  const col = toCsv([r]).split('\r\n').slice(1, 6).map((l) => l.split(',')[4]);
-  assert.deepEqual(col, ['hit', 'left', 'right', 'short', 'miss']);
 });

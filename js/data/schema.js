@@ -1,0 +1,129 @@
+// The saved data format: one place that defines it, creates it, and validates it.
+// Used when loading from storage and when importing a backup file.
+//
+// Rounds data (version 1):
+//   { version: 1, currentRoundId: string, rounds: Round[] }   (at least one round)
+//   Round: { id: string, name: string, date: 'YYYY-MM-DD', currentHole: 0..17, holes: Hole[18] }
+//   Hole:  { par, putts, score: integer | null,
+//            fairway: 'hit' | 'left' | 'right' | 'short' | null,
+//            scoringZone, convert: 'pass' | 'fail' | null }
+//
+// Settings (version 1):
+//   { version: 1, autoAdvance: boolean, celebrations: boolean, theme: 'system' | 'light' | 'dark' }
+//
+// Backup file (JSON export):
+//   { app: 'golf-scorecard', version: 1, exportedAt: ISO string, data, settings }
+
+import { HOLES } from '../domain/rules.js';
+
+export const SCHEMA_VERSION = 1;
+export const FAIRWAY_VALUES = ['hit', 'left', 'right', 'short'];
+export const GAME_VALUES = ['pass', 'fail'];
+export const THEMES = ['system', 'light', 'dark'];
+
+const today = (now) => new Date(now).toISOString().slice(0, 10);
+
+export const newHole = () => ({ par: null, fairway: null, scoringZone: null, convert: null, putts: null, score: null });
+
+export function newRound(now = Date.now()) {
+  return {
+    id: String(now),
+    name: '',
+    date: today(now),
+    currentHole: 0,
+    holes: Array.from({ length: HOLES }, newHole)
+  };
+}
+
+export function newData(now = Date.now()) {
+  const round = newRound(now);
+  return { version: SCHEMA_VERSION, currentRoundId: round.id, rounds: [round] };
+}
+
+export const defaultSettings = () => ({ version: SCHEMA_VERSION, autoAdvance: true, celebrations: true, theme: 'system' });
+
+/** Thrown when stored or imported data doesn't match the format. */
+export class SchemaError extends Error {}
+
+function fail(path, why) {
+  throw new SchemaError(`${path}: ${why}`);
+}
+
+function intOrNull(v, path, min, max) {
+  if (v === null) return null;
+  if (!Number.isInteger(v) || v < min || v > max) fail(path, `expected an integer ${min}-${max} or null`);
+  return v;
+}
+
+function oneOfOrNull(v, allowed, path) {
+  if (v === null) return null;
+  if (!allowed.includes(v)) fail(path, `expected one of ${allowed.join(', ')} or null`);
+  return v;
+}
+
+function validateHole(h, path) {
+  if (!h || typeof h !== 'object') fail(path, 'expected an object');
+  return {
+    par: intOrNull(h.par, `${path}.par`, 1, 9),
+    fairway: oneOfOrNull(h.fairway, FAIRWAY_VALUES, `${path}.fairway`),
+    scoringZone: oneOfOrNull(h.scoringZone, GAME_VALUES, `${path}.scoringZone`),
+    convert: oneOfOrNull(h.convert, GAME_VALUES, `${path}.convert`),
+    putts: intOrNull(h.putts, `${path}.putts`, 0, 99),
+    score: intOrNull(h.score, `${path}.score`, 1, 99)
+  };
+}
+
+function validateRound(r, path) {
+  if (!r || typeof r !== 'object') fail(path, 'expected an object');
+  if (typeof r.id !== 'string' || !r.id) fail(`${path}.id`, 'expected a non-empty string');
+  if (typeof r.name !== 'string') fail(`${path}.name`, 'expected a string');
+  if (typeof r.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(r.date)) fail(`${path}.date`, 'expected YYYY-MM-DD');
+  if (!Array.isArray(r.holes) || r.holes.length !== HOLES) fail(`${path}.holes`, `expected ${HOLES} holes`);
+  return {
+    id: r.id,
+    name: r.name,
+    date: r.date,
+    currentHole: intOrNull(r.currentHole, `${path}.currentHole`, 0, HOLES - 1) ?? 0,
+    holes: r.holes.map((h, i) => validateHole(h, `${path}.holes[${i}]`))
+  };
+}
+
+/** Returns a clean copy of rounds data, or throws SchemaError. Unknown fields are dropped. */
+export function validateData(d) {
+  if (!d || typeof d !== 'object') fail('data', 'expected an object');
+  if (d.version !== SCHEMA_VERSION) fail('data.version', `expected ${SCHEMA_VERSION}`);
+  if (!Array.isArray(d.rounds) || !d.rounds.length) fail('data.rounds', 'expected at least one round');
+  const rounds = d.rounds.map((r, i) => validateRound(r, `data.rounds[${i}]`));
+  const ids = new Set(rounds.map((r) => r.id));
+  if (ids.size !== rounds.length) fail('data.rounds', 'round ids must be unique');
+  const currentRoundId = ids.has(d.currentRoundId) ? d.currentRoundId : rounds[rounds.length - 1].id;
+  return { version: SCHEMA_VERSION, currentRoundId, rounds };
+}
+
+/** Settings are forgiving: unknown or bad values fall back to defaults. */
+export function validateSettings(s) {
+  const d = defaultSettings();
+  if (!s || typeof s !== 'object') return d;
+  return {
+    version: SCHEMA_VERSION,
+    autoAdvance: typeof s.autoAdvance === 'boolean' ? s.autoAdvance : d.autoAdvance,
+    celebrations: typeof s.celebrations === 'boolean' ? s.celebrations : d.celebrations,
+    theme: THEMES.includes(s.theme) ? s.theme : d.theme
+  };
+}
+
+export function toBackup(data, settings, now = Date.now()) {
+  return { app: 'golf-scorecard', version: SCHEMA_VERSION, exportedAt: new Date(now).toISOString(), data, settings };
+}
+
+/** Parses a backup file's contents. Returns { data, settings } or throws SchemaError. */
+export function fromBackup(text) {
+  let b;
+  try {
+    b = JSON.parse(text);
+  } catch {
+    fail('backup', 'not valid JSON');
+  }
+  if (!b || b.app !== 'golf-scorecard') fail('backup', 'not a golf-scorecard backup');
+  return { data: validateData(b.data), settings: validateSettings(b.settings) };
+}

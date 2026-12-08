@@ -28,15 +28,15 @@ Status legend: [ ] todo, [x] done.
 - [x] GitHub Actions workflow running `npm test` on every push and pull request.
 
 ## Phase 2: storage
-- [ ] `js/data/store.js`: the only code that touches `localStorage`. Exposes
+- [x] `js/data/store.js`: the only code that touches `localStorage`. Exposes
       `loadRounds/saveRounds/loadSettings/saveSettings` so a future backend
       (IndexedDB, a server) replaces one module.
-- [ ] `js/data/schema.js`: one documented format with a `version` field, a factory for
+- [x] `js/data/schema.js`: one documented format with a `version` field, a factory for
       empty rounds, and validation used by both load and Import.
-- [ ] Clear field names and types: `scoringZone`/`convert` instead of `g1`/`g2`;
+- [x] Clear field names and types: `scoringZone`/`convert` instead of `g1`/`g2`;
       fairway `hit|left|right|short`; games `pass|fail`; numbers as numbers or `null`.
-- [ ] Settings stored separately from rounds; drop the `autoAdvanceChosen` workaround.
-- [ ] Ask the browser to keep the data (`navigator.storage.persist()`).
+- [x] Settings stored separately from rounds; drop the `autoAdvanceChosen` workaround.
+- [x] Ask the browser to keep the data (`navigator.storage.persist()`).
 - No migrations: there is no saved data to carry over. The old `golf-scorecard-v1` key is ignored.
 
 ## Phase 3: modules

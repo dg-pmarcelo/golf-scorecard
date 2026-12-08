@@ -1,5 +1,5 @@
 // Totals and statistics over rounds. Pure functions, no DOM or storage.
-import { HOLES, num, hasFairway } from './rules.js';
+import { HOLES, num, hasFairway, vsPar } from './rules.js';
 
 /**
  * Total of one row across holes [from, to). Number rows add up; mark rows count passes.
@@ -9,48 +9,45 @@ export function total(round, row, from = 0, to = HOLES) {
   let t = 0;
   for (let i = from; i < to; i++) {
     const hole = round.holes[i];
-    if (row.id === 'fw' && !hasFairway(hole.par)) continue;
+    if (row.id === 'fairway' && !hasFairway(hole.par)) continue;
     const v = hole[row.id];
-    t += row.sum === 'count' ? (v === 'ok' ? 1 : 0) : num(v);
+    t += row.sum === 'count' ? (v === row.pass ? 1 : 0) : num(v);
   }
   return t;
 }
 
 /**
  * Running summary of a round.
- * played/score/vs/fwElig only consider holes with a score entered; vsHoles also needs par.
+ * played/score/fairwayChances only consider holes with a score; vs/vsHoles also need par.
  */
 export function summary(round) {
-  const s = { played: 0, score: 0, putts: 0, vs: 0, vsHoles: 0, fw: 0, fwElig: 0, g1: 0, g2: 0 };
+  const s = { played: 0, score: 0, putts: 0, vs: 0, vsHoles: 0, fairways: 0, fairwayChances: 0, scoringZone: 0, convert: 0 };
   for (const h of round.holes) {
-    const sc = num(h.score);
-    const par = num(h.par);
     s.putts += num(h.putts);
-    if (h.g1 === 'ok') s.g1++;
-    if (h.g2 === 'ok') s.g2++;
-    if (hasFairway(par) && h.fw === 'ok') s.fw++;
-    if (sc > 0) {
+    if (h.scoringZone === 'pass') s.scoringZone++;
+    if (h.convert === 'pass') s.convert++;
+    if (hasFairway(h.par) && h.fairway === 'hit') s.fairways++;
+    if (h.score) {
       s.played++;
-      s.score += sc;
-      if (par > 0) {
-        s.vs += sc - par;
+      s.score += h.score;
+      const vs = vsPar(h);
+      if (vs !== null) {
+        s.vs += vs;
         s.vsHoles++;
       }
-      if (hasFairway(par)) s.fwElig++;
+      if (hasFairway(h.par)) s.fairwayChances++;
     }
   }
   return s;
 }
 
 /** Number of holes in a round that have a fairway (par above 3). */
-export function fairwayHoles(round) {
-  return round.holes.filter((h) => hasFairway(h.par)).length;
-}
+export const fairwayHoles = (round) => round.holes.filter((h) => hasFairway(h.par)).length;
 
 const ratio = (a, b) => (b ? a / b : null);
 
 /**
- * Stats across completed rounds (all 18 holes scored), oldest first.
+ * Stats across completed rounds (all 18 holes scored), in the order given.
  * Returns null when no round is complete. Rates are 0..1, or null when undefined.
  */
 export function completedStats(rounds) {
@@ -64,9 +61,9 @@ export function completedStats(rounds) {
     avgScore: sum('score') / n,
     avgVs: withPar.length ? withPar.reduce((a, s) => a + s.vs, 0) / withPar.length : null,
     avgPutts: sum('putts') / n,
-    fairwayRate: ratio(sum('fw'), sum('fwElig')),
-    scoringZoneRate: sum('g1') / (HOLES * n),
-    convertRate: sum('g2') / (HOLES * n),
+    fairwayRate: ratio(sum('fairways'), sum('fairwayChances')),
+    scoringZoneRate: sum('scoringZone') / (HOLES * n),
+    convertRate: sum('convert') / (HOLES * n),
     scores: done.map((s) => s.score)
   };
 }

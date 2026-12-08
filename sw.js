@@ -1,8 +1,9 @@
 // Bump CACHE when deploying changes so installed copies pick up new files.
-var CACHE = 'golf-scorecard-v15';
+var CACHE = 'golf-scorecard-v16';
 var FILES = [
   './', 'index.html', 'app.js', 'manifest.webmanifest',
-  'js/domain/rules.js', 'js/domain/stats.js', 'js/data/export.js',
+  'js/domain/rules.js', 'js/domain/stats.js',
+  'js/data/export.js', 'js/data/schema.js', 'js/data/store.js',
   'icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'
 ];
 

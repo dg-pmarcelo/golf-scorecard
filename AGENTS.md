@@ -32,6 +32,10 @@ Instructions for AI coding agents (Claude, Kiro, others) and humans.
 ## Layout
 - `index.html`, `app.js`: page and UI code.
 - `js/domain/`: golf rules and stats (pure functions, no DOM).
-- `js/data/`: data formats such as CSV export (pure functions).
+- `js/data/schema.js`: the saved data format (documented at the top), factories, validation.
+  Change the format only here, and bump `SCHEMA_VERSION` with a migration if real data exists.
+- `js/data/store.js`: the only code that touches localStorage. Keys `golf-scorecard:data`
+  and `golf-scorecard:settings`.
+- `js/data/export.js`: CSV export (pure functions).
 - `sw.js`: offline cache. `manifest.webmanifest` and icons: home-screen install.
 - `tests/unit/` (`node --test`), `tests/e2e/` (`@playwright/test`, config in `playwright.config.js`).

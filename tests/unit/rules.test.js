@@ -1,13 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { num, fmtVs, hasFairway, scoringZoneTarget, rowById, ROWS } from '../../js/domain/rules.js';
+import { num, fmtVs, hasFairway, showsFairwayRow, scoringZoneTarget, vsPar, rowById, nextMark, ROWS } from '../../js/domain/rules.js';
 
-test('num parses integers and treats blank or junk as 0', () => {
-  assert.equal(num('4'), 4);
-  assert.equal(num(5), 5);
-  assert.equal(num(''), 0);
+test('num reads stored integers and treats null as 0', () => {
+  assert.equal(num(4), 4);
+  assert.equal(num(0), 0);
+  assert.equal(num(null), 0);
   assert.equal(num(undefined), 0);
-  assert.equal(num('x'), 0);
 });
 
 test('fmtVs shows E for even and signs otherwise', () => {
@@ -16,21 +15,46 @@ test('fmtVs shows E for even and signs otherwise', () => {
   assert.equal(fmtVs(-1), '-1');
 });
 
-test('only par 4 and 5 holes have a fairway', () => {
-  assert.equal(hasFairway('3'), false);
-  assert.equal(hasFairway('4'), true);
-  assert.equal(hasFairway('5'), true);
-  assert.equal(hasFairway(''), false);
+test('fairways count only on par 4 and 5', () => {
+  assert.equal(hasFairway(3), false);
+  assert.equal(hasFairway(4), true);
+  assert.equal(hasFairway(5), true);
+  assert.equal(hasFairway(null), false);
+});
+
+test('fairway row hides only on par 3', () => {
+  assert.equal(showsFairwayRow(3), false);
+  assert.equal(showsFairwayRow(4), true);
+  assert.equal(showsFairwayRow(null), true);
 });
 
 test('Scoring Zone target is par minus 2, or null without par', () => {
-  assert.equal(scoringZoneTarget('5'), 3);
-  assert.equal(scoringZoneTarget('4'), 2);
-  assert.equal(scoringZoneTarget('3'), 1);
-  assert.equal(scoringZoneTarget(''), null);
+  assert.equal(scoringZoneTarget(5), 3);
+  assert.equal(scoringZoneTarget(4), 2);
+  assert.equal(scoringZoneTarget(3), 1);
+  assert.equal(scoringZoneTarget(null), null);
 });
 
-test('rows are in scorecard order and findable by id', () => {
-  assert.deepEqual(ROWS.map((r) => r.id), ['par', 'fw', 'g1', 'g2', 'putts', 'score']);
-  assert.equal(rowById('g1').label, 'Scoring Zone');
+test('vsPar needs both par and score', () => {
+  assert.equal(vsPar({ par: 4, score: 5 }), 1);
+  assert.equal(vsPar({ par: 4, score: 4 }), 0);
+  assert.equal(vsPar({ par: null, score: 4 }), null);
+  assert.equal(vsPar({ par: 4, score: null }), null);
+});
+
+test('mark cells cycle and wrap back to blank', () => {
+  const fw = rowById('fairway');
+  const seen = [];
+  let v = null;
+  for (let i = 0; i < 5; i++) seen.push((v = nextMark(fw, v)));
+  assert.deepEqual(seen, ['hit', 'left', 'right', 'short', null]);
+  const game = rowById('convert');
+  assert.equal(nextMark(game, null), 'pass');
+  assert.equal(nextMark(game, 'pass'), 'fail');
+  assert.equal(nextMark(game, 'fail'), null);
+});
+
+test('rows are in scorecard order', () => {
+  assert.deepEqual(ROWS.map((r) => r.id), ['par', 'fairway', 'scoringZone', 'convert', 'putts', 'score']);
+  assert.equal(rowById('scoringZone').label, 'Scoring Zone');
 });

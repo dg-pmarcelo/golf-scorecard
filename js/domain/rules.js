@@ -2,24 +2,28 @@
 
 export const HOLES = 18;
 
-// Rows in display order. type: 'num' = number entry, 'mark' = tap to cycle a mark.
-// sum: 'sum' adds the numbers, 'count' counts passing marks.
+// Rows in display order. Hole fields use the same ids (see js/data/schema.js).
+// type: 'num' = number entry, 'mark' = tap to cycle through `cycle`.
+// sum: 'sum' adds the numbers; 'count' counts holes whose mark equals `pass`.
 export const ROWS = [
   { id: 'par', label: 'Par', type: 'num', sum: 'sum' },
-  { id: 'fw', label: 'Fairway hit', type: 'mark', sum: 'count' },
-  { id: 'g1', label: 'Scoring Zone', type: 'mark', sum: 'count' },
-  { id: 'g2', label: 'Convert', type: 'mark', sum: 'count' },
+  { id: 'fairway', label: 'Fairway hit', type: 'mark', sum: 'count', pass: 'hit', cycle: [null, 'hit', 'left', 'right', 'short'] },
+  { id: 'scoringZone', label: 'Scoring Zone', type: 'mark', sum: 'count', pass: 'pass', cycle: [null, 'pass', 'fail'] },
+  { id: 'convert', label: 'Convert', type: 'mark', sum: 'count', pass: 'pass', cycle: [null, 'pass', 'fail'] },
   { id: 'putts', label: 'Putts', type: 'num', sum: 'sum' },
   { id: 'score', label: 'Score', type: 'num', sum: 'sum' }
 ];
 
 export const rowById = (id) => ROWS.find((r) => r.id === id);
 
-/** Parse a stored value as an integer; blank or invalid counts as 0. */
-export function num(v) {
-  const n = parseInt(v, 10);
-  return Number.isNaN(n) ? 0 : n;
+/** The mark after `value` when tapping a mark cell; wraps back to blank (null). */
+export function nextMark(row, value) {
+  const i = row.cycle.indexOf(value);
+  return row.cycle[(i + 1) % row.cycle.length];
 }
+
+/** A stored number, or 0 when blank. */
+export const num = (v) => (Number.isInteger(v) ? v : 0);
 
 /** Format a score relative to par: 0 -> "E", 2 -> "+2", -1 -> "-1". */
 export function fmtVs(n) {
@@ -28,9 +32,10 @@ export function fmtVs(n) {
 }
 
 /** Fairways only count on holes with par above 3. */
-export function hasFairway(par) {
-  return num(par) > 3;
-}
+export const hasFairway = (par) => num(par) > 3;
+
+/** The fairway row is hidden only on par 3s (it shows while par is unset). */
+export const showsFairwayRow = (par) => par !== 3;
 
 /**
  * Scoring Zone target: shots allowed to reach the 100-yard mark (par minus 2).
@@ -40,3 +45,6 @@ export function scoringZoneTarget(par) {
   const p = num(par);
   return p >= 3 ? p - 2 : null;
 }
+
+/** Score relative to par, or null unless both are set. */
+export const vsPar = (hole) => (hole.par && hole.score ? hole.score - hole.par : null);

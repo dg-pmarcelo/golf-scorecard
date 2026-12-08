@@ -1,6 +1,7 @@
 # Golf Scorecard
 
-Static web app, no backend. Data lives in the browser's localStorage; use Export/Import to back up.
+Static web app, no backend. Rounds and settings live in the browser's localStorage (format: `js/data/schema.js`).
+Use Export > JSON (backup) and Import to back up and restore; Export > CSV is for spreadsheets.
 
 Rows: Par, Fairway hit, Scoring Zone, Convert, Putts, Score.
 

@@ -1,5 +1,5 @@
 // Celebrations and auto-advance. Uses Playwright's fake clock so no test waits in real time.
-import { test, expect, holeButton as btn, holeTitle, seed, makeRound } from './fixtures.js';
+import { test, expect, holeButton as btn, holeTitle, seed, makeRound, dataOf } from './fixtures.js';
 
 const SETTLE = 1300; // app waits 1200 ms after the last score tap
 const AFTER_EFFECT = 2000; // then 1900 ms (effect) or 600 ms (none) before advancing
@@ -54,7 +54,7 @@ test('tapping past par quickly does not celebrate par', async ({ page }) => {
 });
 
 test('no auto-advance past hole 18', async ({ page }) => {
-  await seed(page, { rounds: [makeRound(1, () => ({}), { hole: 17 })], currentId: '1' });
+  await seed(page, dataOf([makeRound(1, () => ({}), { currentHole: 17 })]));
   await expect(holeTitle(page)).toHaveText('Hole 18');
   await enterScore(page, 4, 5);
   await page.clock.runFor(SETTLE + AFTER_EFFECT);
@@ -62,7 +62,7 @@ test('no auto-advance past hole 18', async ({ page }) => {
 });
 
 test('celebrations can be turned off in Settings', async ({ page }) => {
-  await seed(page, { rounds: [makeRound(1)], currentId: '1', settings: { celebrations: false } });
+  await seed(page, dataOf([makeRound(1)]), '/', { celebrations: false });
   await enterScore(page, 4, 4);
   await page.clock.runFor(SETTLE);
   await expect(page.locator('.fx-banner')).toHaveCount(0);
