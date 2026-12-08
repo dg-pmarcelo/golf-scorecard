@@ -1,0 +1,19 @@
+{
+  "name": "golf-scorecard",
+  "private": true,
+  "description": "Static golf scorecard PWA. Dev dependencies are for tests only; the site has no build step.",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test 'tests/unit/*.test.js'",
+    "test:e2e": "playwright test",
+    "prepare": "git config core.hooksPath .githooks || true"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}

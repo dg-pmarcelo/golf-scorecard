@@ -1,0 +1,36 @@
+# Runs unit and browser tests on every push and pull request.
+# Cost: $0. Standard GitHub-hosted runners (ubuntu-latest) are free in public repositories,
+# and this workflow uploads no artifacts. Keep it that way: no larger runners, no
+# macOS/Windows runners, no upload-artifact steps. If the repo goes private, runs draw
+# from the free monthly allowance instead.
+# https://docs.github.com/en/billing/concepts/product-billing/github-actions
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm test
+        env:
+          CI: 'true'

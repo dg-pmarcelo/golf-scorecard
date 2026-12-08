@@ -8,7 +8,14 @@ Rows: Par, Fairway hit, Scoring Zone, Convert, Putts, Score.
 - Convert: hole out in 3 shots from 100 yards.
 
 ## Run locally
-    python3 -m http.server 8000   # then open http://localhost:8000
+    npm start      # or: python3 -m http.server 8000, then open http://localhost:8000
+
+## Tests
+    npm install                              # dev tools only; also enables the pre-commit hook
+    npx playwright install chromium webkit   # one-time browser download
+    npm test                                 # unit tests + browser tests (Chromium and WebKit)
+
+CI runs the same tests on every push (free on public repos). Contributor and agent rules: `AGENTS.md`.
 
 ## Deploy (GitHub Pages, free for public repos)
 1. Repo Settings > Pages > Source: Deploy from a branch, branch `main`, folder `/ (root)`.

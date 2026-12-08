@@ -1,0 +1,57 @@
+# Cleanup plan
+
+Goal: keep the app a free, static, no-build site, but organize the code so it can grow
+(more features, a different storage backend, more contributors) without a rewrite.
+
+Constraints that hold for every phase:
+- No framework, no bundler, no backend, no paid services. Browsers load ES modules directly.
+- Hosting stays on GitHub Pages from this public repo.
+- CI uses only standard GitHub-hosted runners (`ubuntu-latest`), which are free for public
+  repositories, and uploads no artifacts (artifact storage is the one thing with a quota).
+  Source: https://docs.github.com/en/billing/concepts/product-billing/github-actions
+- Every phase: run `npm test`, bump `CACHE` in `sw.js` if site files changed, commit, push to `main`.
+
+Status legend: [ ] todo, [x] done.
+
+## Phase 1: tests and CI
+- [x] Move pure logic (number parsing, vs-par, Scoring Zone target, totals, round summary,
+      CSV) out of `app.js` into ES modules under `js/` so it can be unit tested in Node.
+      `app.js` becomes a module that imports them.
+- [x] Unit tests with Node's built-in runner (`node --test`) in `tests/unit/`.
+- [x] Browser tests with `@playwright/test` in `tests/e2e/`, replacing the throwaway scripts.
+      Run in Chromium and WebKit (WebKit is the engine iOS Safari uses), at a phone viewport.
+      Use Playwright's fake clock instead of real waits for auto-advance and celebrations.
+- [x] `package.json` (dev dependencies only) with `npm test` running both suites.
+- [x] Git pre-commit hook in `.githooks/` that runs `npm test`; `npm install` enables it.
+- [x] `AGENTS.md` with the working rules (test before commit, bump CACHE, noreply email,
+      personal account only), referenced from `CLAUDE.md` and `.kiro/steering/`.
+- [x] GitHub Actions workflow running `npm test` on every push and pull request.
+
+## Phase 2: storage
+- [ ] `js/data/store.js`: the only code that touches `localStorage`. Exposes
+      `loadRounds/saveRounds/loadSettings/saveSettings` so a future backend
+      (IndexedDB, a server) replaces one module.
+- [ ] `js/data/schema.js`: one documented format with a `version` field, a factory for
+      empty rounds, and validation used by both load and Import.
+- [ ] Clear field names and types: `scoringZone`/`convert` instead of `g1`/`g2`;
+      fairway `hit|left|right|short`; games `pass|fail`; numbers as numbers or `null`.
+- [ ] Settings stored separately from rounds; drop the `autoAdvanceChosen` workaround.
+- [ ] Ask the browser to keep the data (`navigator.storage.persist()`).
+- No migrations: there is no saved data to carry over. The old `golf-scorecard-v1` key is ignored.
+
+## Phase 3: modules
+- [ ] Split `app.js` into:
+      `js/main.js`, `js/domain/{rules,stats}.js`, `js/data/{schema,store,export}.js`,
+      `js/ui/{dom,router,effects}.js`, `js/ui/views/{hole,card,history,settings}.js`.
+- [ ] Move CSS from `index.html` into `css/styles.css`.
+- [ ] Modern syntax (`const`/`let`, arrow functions); iOS 16+ supports it natively.
+- [ ] Service worker precaches every module.
+
+## Phase 4: other improvements
+- [ ] One update flow: views read state and call actions; actions change state, save, and
+      re-render. Removes the Card view's separate in-place update path.
+- [ ] ESLint + Prettier, `.editorconfig`, run in CI and the pre-commit hook.
+- [ ] Type checking with JSDoc + `// @ts-check`, checked by `tsc --noEmit` in CI (no build step).
+- [ ] Content-Security-Policy `<meta>` allowing only same-origin scripts and styles.
+- [ ] Deploy Pages from GitHub Actions only after tests pass, stamping `CACHE` with the
+      commit SHA and generating the precache list, so neither is a manual step.

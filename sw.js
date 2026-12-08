@@ -1,6 +1,10 @@
 // Bump CACHE when deploying changes so installed copies pick up new files.
-var CACHE = 'golf-scorecard-v14';
-var FILES = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
+var CACHE = 'golf-scorecard-v15';
+var FILES = [
+  './', 'index.html', 'app.js', 'manifest.webmanifest',
+  'js/domain/rules.js', 'js/domain/stats.js', 'js/data/export.js',
+  'icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'
+];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }));

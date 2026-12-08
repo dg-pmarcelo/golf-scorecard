@@ -1,17 +1,12 @@
+import { HOLES, ROWS, rowById, num, fmtVs, scoringZoneTarget } from './js/domain/rules.js';
+import { total, summary, fairwayHoles, completedStats } from './js/domain/stats.js';
+import { toCsv } from './js/data/export.js';
+
 (function () {
   'use strict';
 
   var KEY = 'golf-scorecard-v1';
 
-  // Rows in display order. type: 'num' = free number, 'mark' = tap to cycle blank/check/x
-  var ROWS = [
-    { id: 'par',   label: 'Par',          type: 'num',  sum: 'sum' },
-    { id: 'fw',    label: 'Fairway hit',  type: 'mark', sum: 'count' },
-    { id: 'g1',    label: 'Scoring Zone', type: 'mark', sum: 'count' },
-    { id: 'g2',    label: 'Convert',      type: 'mark', sum: 'count' },
-    { id: 'putts', label: 'Putts',        type: 'num',  sum: 'sum' },
-    { id: 'score', label: 'Score',        type: 'num',  sum: 'sum' }
-  ];
   var NEXT = { '': 'ok', ok: 'no', no: '' };
   var SYMBOL = { ok: '\u2713', no: '\u2717', left: '\u2190', right: '\u2192', down: '\u2193', '': '' };
   // Fairway hit: check, or an arrow for the side missed (short = down). Old saved 'no' marks clear on next tap.
@@ -19,7 +14,7 @@
 
   function emptyRound() {
     var holes = [];
-    for (var i = 0; i < 18; i++) holes.push({ par: '', fw: '', g1: '', g2: '', putts: '', score: '' });
+    for (var i = 0; i < HOLES; i++) holes.push({ par: '', fw: '', g1: '', g2: '', putts: '', score: '' });
     return { id: String(Date.now()), name: '', date: new Date().toISOString().slice(0, 10), holes: holes, hole: 0 };
   }
 
@@ -78,43 +73,6 @@
   function current() {
     return state.rounds.filter(function (r) { return r.id === state.currentId; })[0] || state.rounds[0];
   }
-
-  function num(v) { var n = parseInt(v, 10); return isNaN(n) ? 0 : n; }
-  function fmtVs(n) { return n === 0 ? 'E' : (n > 0 ? '+' + n : String(n)); }
-
-  function total(round, row, from, to) {
-    var t = 0;
-    for (var i = from; i < to; i++) {
-      var hole = round.holes[i];
-      var v = hole[row.id];
-      // Fairways only count on holes with par above 3.
-      if (row.id === 'fw' && num(hole.par) <= 3) continue;
-      t += row.sum === 'count' ? (v === 'ok' ? 1 : 0) : num(v);
-    }
-    return t;
-  }
-
-  // Stats over holes that have a score entered.
-  function summary(round) {
-    var s = { played: 0, score: 0, putts: 0, vs: 0, vsHoles: 0, fw: 0, fwElig: 0, g1: 0, g2: 0 };
-    round.holes.forEach(function (h) {
-      var sc = num(h.score), par = num(h.par);
-      s.putts += num(h.putts);
-      if (h.g1 === 'ok') s.g1++;
-      if (h.g2 === 'ok') s.g2++;
-      if (par > 3 && h.fw === 'ok') s.fw++;
-      if (sc > 0) {
-        s.played++;
-        s.score += sc;
-        if (par > 0) { s.vs += sc - par; s.vsHoles++; }
-        if (par > 3) s.fwElig++;
-      }
-    });
-    return s;
-  }
-
-  // Shots allowed to reach the 100-yard mark: par 5 -> 3, par 4 -> 2, par 3 -> 1.
-  function g1Target(par) { var p = num(par); return p >= 3 ? p - 2 : ''; }
 
   function el(tag, attrs, children) {
     var e = document.createElement(tag);
@@ -299,14 +257,14 @@
     var parCtl = choiceRow(hole, 'par', [['3', '3', false, 'Par 3'], ['4', '4', false, 'Par 4'], ['5', '5', false, 'Par 5']]);
     root.appendChild(panel('Par', '', parCtl));
 
-    // No fairway on par 3s, so the row is hidden entirely.
+    // No fairway on par 3s, so the row is hidden entirely. It shows while par is unset.
     if (num(hole.par) !== 3) {
       root.appendChild(panel('Fairway hit', 'arrow = missed that way',
         choiceRow(hole, 'fw', [['ok', '\u2713', false, 'Fairway hit'], ['left', '\u2190', true, 'Missed left'], ['right', '\u2192', true, 'Missed right'], ['down', '\u2193', true, 'Missed short']])));
     }
 
-    var t = g1Target(hole.par);
-    root.appendChild(panel('Scoring Zone', t === '' ? 'set par for target' : 'reach 100 in ' + t,
+    var t = scoringZoneTarget(hole.par);
+    root.appendChild(panel('Scoring Zone', t === null ? 'set par for target' : 'reach 100 in ' + t,
       choiceRow(hole, 'g1', [['ok', '\u2713', false, 'Scoring Zone passed'], ['no', '\u2717', true, 'Scoring Zone failed']])));
 
     root.appendChild(panel('Convert', 'hole out in 3 from 100',
@@ -373,8 +331,8 @@
         btn.className = 'mark ' + v;
         btn.textContent = SYMBOL[v];
         if (!v && row.id === 'g1') {
-          var t = g1Target(hole.par);
-          if (t !== '') btn.appendChild(el('span', { className: 'hint', textContent: String(t) }));
+          var t = scoringZoneTarget(hole.par);
+          if (t !== null) btn.appendChild(el('span', { className: 'hint', textContent: String(t) }));
         }
       };
       btn.addEventListener('click', function () {
@@ -403,8 +361,8 @@
       var hole = round.holes[Number(btn.dataset.hole)];
       if (hole.g1) return;
       btn.textContent = '';
-      var t = g1Target(hole.par);
-      if (t !== '') btn.appendChild(el('span', { className: 'hint', textContent: String(t) }));
+      var t = scoringZoneTarget(hole.par);
+      if (t !== null) btn.appendChild(el('span', { className: 'hint', textContent: String(t) }));
     });
     renderTotals();
   }
@@ -414,14 +372,14 @@
     var s = summary(round);
     var box = document.getElementById('totals');
     box.innerHTML = '';
-    var fwHoles = round.holes.filter(function (h) { return num(h.par) > 3; }).length;
+    var fwHoles = fairwayHoles(round);
     var rows = [
-      ['Par', total(round, ROWS[0], 0, 18)],
-      ['Score', total(round, ROWS[5], 0, 18) + (s.vsHoles ? ' (' + fmtVs(s.vs) + ')' : '')],
-      ['Fairways', total(round, ROWS[1], 0, 18) + (fwHoles ? ' / ' + fwHoles : '')],
-      ['Putts', total(round, ROWS[4], 0, 18)],
-      ['Scoring Zone', total(round, ROWS[2], 0, 18) + ' / 18'],
-      ['Convert', total(round, ROWS[3], 0, 18) + ' / 18']
+      ['Par', total(round, rowById('par'))],
+      ['Score', total(round, rowById('score')) + (s.vsHoles ? ' (' + fmtVs(s.vs) + ')' : '')],
+      ['Fairways', total(round, rowById('fw')) + (fwHoles ? ' / ' + fwHoles : '')],
+      ['Putts', total(round, rowById('putts'))],
+      ['Scoring Zone', total(round, rowById('g1')) + ' / ' + HOLES],
+      ['Convert', total(round, rowById('g2')) + ' / ' + HOLES]
     ];
     rows.forEach(function (r) {
       box.appendChild(el('div', {}, [r[0], el('b', { textContent: String(r[1]) })]));
@@ -443,33 +401,31 @@
 
   // ---------- history view ----------
   function round1(n) { return String(Math.round(n * 10) / 10); }
-  function pct(a, b) { return b ? Math.round(100 * a / b) + '%' : '\u2013'; }
+  function pct(rate) { return rate === null ? '\u2013' : Math.round(100 * rate) + '%'; }
 
   function renderStats() {
     var box = document.getElementById('stats');
     box.innerHTML = '';
-    var done = state.rounds.map(function (r) { return summary(r); }).filter(function (s) { return s.played === 18; });
-    if (!done.length) {
+    var st = completedStats(state.rounds);
+    if (!st) {
       box.appendChild(el('div', { className: 'note', textContent: 'Stats appear once a round has all 18 scores.' }));
       return;
     }
-    var n = done.length;
-    var sum = function (k) { return done.reduce(function (a, s) { return a + s[k]; }, 0); };
-    var vsRounds = done.filter(function (s) { return s.vsHoles === 18; });
+    var n = st.rounds;
     var cells = [
       ['Rounds', n],
-      ['Avg score', round1(sum('score') / n) + (vsRounds.length ? ' (' + fmtVs(Math.round(vsRounds.reduce(function (a, s) { return a + s.vs; }, 0) / vsRounds.length * 10) / 10) + ')' : '')],
-      ['Avg putts', round1(sum('putts') / n)],
-      ['Fairways', pct(sum('fw'), sum('fwElig'))],
-      ['Scoring Zone', pct(sum('g1'), 18 * n)],
-      ['Convert', pct(sum('g2'), 18 * n)]
+      ['Avg score', round1(st.avgScore) + (st.avgVs === null ? '' : ' (' + fmtVs(Math.round(st.avgVs * 10) / 10) + ')')],
+      ['Avg putts', round1(st.avgPutts)],
+      ['Fairways', pct(st.fairwayRate)],
+      ['Scoring Zone', pct(st.scoringZoneRate)],
+      ['Convert', pct(st.convertRate)]
     ];
     var grid = el('div', { className: 'grid' });
     cells.forEach(function (c) { grid.appendChild(el('div', {}, [c[0], el('b', { textContent: String(c[1]) })])); });
     box.appendChild(grid);
 
     if (n >= 2) {
-      var scores = done.map(function (s) { return s.score; });
+      var scores = st.scores;
       var lo = Math.min.apply(null, scores), hi = Math.max.apply(null, scores);
       var span = hi - lo || 1;
       var NS = 'http://www.w3.org/2000/svg';
@@ -577,38 +533,10 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
-  // Quote a CSV field; prefix values a spreadsheet would treat as a formula.
-  function csvField(v) {
-    v = String(v == null ? '' : v);
-    if (/^[=+\-@\t\r]/.test(v) && !/^-?\d+$/.test(v)) v = "'" + v;
-    return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
-  }
-
-  var FW_CSV = { ok: 'hit', left: 'left', right: 'right', down: 'short', no: 'miss' };
-  var GAME_CSV = { ok: 'pass', no: 'fail' };
-
-  // One row per hole per round, oldest round first.
-  function toCsv() {
-    var lines = [['date', 'round', 'hole', 'par', 'fairway', 'scoring_zone', 'convert', 'putts', 'score', 'vs_par'].join(',')];
-    state.rounds.forEach(function (r) {
-      r.holes.forEach(function (h, i) {
-        var par = num(h.par), sc = num(h.score);
-        lines.push([
-          r.date, r.name, i + 1, h.par,
-          par === 3 ? '' : (FW_CSV[h.fw] || ''),
-          GAME_CSV[h.g1] || '', GAME_CSV[h.g2] || '',
-          h.putts, h.score,
-          par && sc ? sc - par : ''
-        ].map(csvField).join(','));
-      });
-    });
-    return lines.join('\r\n') + '\r\n';
-  }
-
   var exportMenu = document.getElementById('exportMenu');
   document.getElementById('export').addEventListener('click', function () { exportMenu.hidden = !exportMenu.hidden; });
   document.getElementById('exportCsv').addEventListener('click', function () {
-    download('\ufeff' + toCsv(), 'text/csv;charset=utf-8', 'csv');
+    download('\ufeff' + toCsv(state.rounds), 'text/csv;charset=utf-8', 'csv');
     exportMenu.hidden = true;
   });
   document.getElementById('exportJson').addEventListener('click', function () {
