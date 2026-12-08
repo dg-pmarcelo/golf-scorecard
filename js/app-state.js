@@ -5,22 +5,26 @@
 // mutate state themselves. Pass { render: false } when the caller handles display itself:
 // while typing in a field that must keep focus, or right before navigating to another screen.
 import { HOLES } from './domain/rules.js';
-import { newRound } from './data/schema.js';
+import { newRound, rememberCourse } from './data/schema.js';
+import { parsToApply } from './domain/course-fill.js';
 
 /** @typedef {import('./data/schema.js').Data} Data */
 /** @typedef {import('./data/schema.js').Settings} Settings */
 /** @typedef {import('./data/schema.js').Round} Round */
 /** @typedef {import('./data/schema.js').Hole} Hole */
+/** @typedef {import('./data/course.js').Course} Course */
+/** @typedef {{ version: number, courses: Course[] }} SavedCourses */
 /** @typedef {{ render?: boolean }} CommitOptions */
 
 /**
  * @param {ReturnType<typeof import('./data/store.js').createStore>} store
  */
 export function createAppState(store) {
-  /** @type {{ data: Data, settings: Settings }} */
+  /** @type {{ data: Data, settings: Settings, courses: SavedCourses }} */
   const state = {
     data: store.loadData(),
-    settings: store.loadSettings()
+    settings: store.loadSettings(),
+    courses: store.loadCourses()
   };
 
   /** @type {Array<() => void>} */
@@ -29,10 +33,11 @@ export function createAppState(store) {
   /** Call `fn` after every change that should re-render. */
   const onChange = (fn) => listeners.push(fn);
 
-  /** @param {{ data?: boolean, settings?: boolean } & CommitOptions} what */
-  function commit({ data = false, settings = false, render = true }) {
+  /** @param {{ data?: boolean, settings?: boolean, courses?: boolean } & CommitOptions} what */
+  function commit({ data = false, settings = false, courses = false, render = true }) {
     if (data) store.saveData(state.data);
     if (settings) store.saveSettings(state.settings);
+    if (courses) store.saveCourses(state.courses);
     if (render) listeners.forEach((fn) => fn());
   }
 
@@ -96,11 +101,39 @@ export function createAppState(store) {
       commit({ settings: true });
     },
 
+    /**
+     * Use a looked-up course for the open round: name it, link it, fill its pars, and save the
+     * course for offline use. Scores and marks are untouched. With no scorecard only the name changes.
+     * @param {Course} course
+     * @param {{ repeatNine?: boolean }} [opts]  9-hole course played twice
+     */
+    applyCourse(course, opts = {}) {
+      const round = currentRound();
+      round.name = course.name;
+      round.course = { id: course.id, name: course.name, source: course.source };
+      parsToApply(course, opts).forEach((par, i) => (round.holes[i].par = par));
+      state.courses = rememberCourse(state.courses, course);
+      commit({ data: true, courses: true });
+    },
+
+    /** Copy the pars entered on another round (where it has one) into the open round. */
+    copyParsFrom(roundId) {
+      const from = state.data.rounds.find((r) => r.id === roundId);
+      if (!from) return;
+      const round = currentRound();
+      from.holes.forEach((h, i) => {
+        if (h.par !== null) round.holes[i].par = h.par;
+      });
+      if (!round.course && from.course) round.course = { ...from.course };
+      commit({ data: true });
+    },
+
     /** Replace everything with an imported backup. */
-    replaceAll(data, settings) {
+    replaceAll(data, settings, courses = state.courses) {
       state.data = data;
       state.settings = settings;
-      commit({ data: true, settings: true });
+      state.courses = courses;
+      commit({ data: true, settings: true, courses: true });
     }
   };
 

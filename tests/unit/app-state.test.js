@@ -75,3 +75,70 @@ test('replaceAll swaps data and settings and saves both', () => {
   assert.equal(app.currentRound().name, 'Imported');
   assert.equal(JSON.parse(storage.getItem(KEYS.settings)).autoAdvance, false);
 });
+
+const course = (pars, id = 'pebble-1') => ({
+  id,
+  name: 'Pebble Beach',
+  city: 'Pebble Beach',
+  state: 'CA',
+  source: 'opengolfapi',
+  pars
+});
+
+test('applyCourse names and links the round, fills pars, keeps scores, saves the course', () => {
+  const { app, storage, saved } = setup();
+  app.actions.setHoleField(0, 'score', 5);
+  app.actions.applyCourse(course(Array(18).fill(4)));
+  const r = saved().rounds[0];
+  assert.equal(r.name, 'Pebble Beach');
+  assert.deepEqual(r.course, { id: 'pebble-1', name: 'Pebble Beach', source: 'opengolfapi' });
+  assert.ok(r.holes.every((h) => h.par === 4));
+  assert.equal(r.holes[0].score, 5);
+  assert.deepEqual(
+    JSON.parse(storage.getItem(KEYS.courses)).courses.map((c) => c.id),
+    ['pebble-1']
+  );
+});
+
+test('applyCourse with a 9-hole course fills the front, or both nines', () => {
+  const { app } = setup();
+  const nine = [4, 3, 5, 4, 4, 3, 5, 4, 4];
+  app.actions.applyCourse(course(nine));
+  assert.deepEqual(
+    app.currentRound().holes.map((h) => h.par),
+    [...nine, ...Array(9).fill(null)]
+  );
+  app.actions.applyCourse(course(nine), { repeatNine: true });
+  assert.deepEqual(
+    app.currentRound().holes.map((h) => h.par),
+    [...nine, ...nine]
+  );
+});
+
+test('applyCourse without a scorecard only names the round', () => {
+  const { app } = setup();
+  app.actions.setHoleField(2, 'par', 5);
+  app.actions.applyCourse(course(null));
+  assert.equal(app.currentRound().name, 'Pebble Beach');
+  assert.equal(app.currentRound().holes[2].par, 5);
+  assert.equal(app.state.courses.courses.length, 1);
+});
+
+test('copyParsFrom copies entered pars and the course link', () => {
+  const { app } = setup();
+  app.actions.applyCourse(course(Array(18).fill(5)));
+  const first = app.currentRound().id;
+  app.actions.startNewRound();
+  app.actions.setHoleField(0, 'par', 3);
+  app.actions.copyParsFrom(first);
+  assert.ok(app.currentRound().holes.every((h) => h.par === 5));
+  assert.equal(app.currentRound().course.id, 'pebble-1');
+  app.actions.copyParsFrom('missing'); // no-op
+});
+
+test('replaceAll also replaces saved courses', () => {
+  const { app, storage } = setup();
+  app.actions.applyCourse(course(null));
+  app.actions.replaceAll(app.state.data, app.state.settings, { version: 1, courses: [] });
+  assert.deepEqual(JSON.parse(storage.getItem(KEYS.courses)).courses, []);
+});

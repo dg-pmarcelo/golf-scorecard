@@ -116,7 +116,7 @@ function importBackup(text) {
     return;
   }
   if (!confirm('Replace all current data with the imported file?')) return;
-  actions.replaceAll(backup.data, backup.settings);
+  actions.replaceAll(backup.data, backup.settings, backup.courses);
 }
 
 /** Wire up the static buttons in the History header (call once at startup). */

@@ -115,7 +115,7 @@ Each step: `npm test` passes, commit, push to `main`, confirm CI is green.
 - [x] 1. Fixtures: save trimmed real responses (18-hole, 9-hole, no scorecard, search, 404).
 - [x] 2. `course.js` + `course-api.js` with unit tests (no UI yet).
 - [x] 3. Schema/store: `round.course`, saved courses list, with unit tests.
-- [ ] 4. `course-fill.js` + actions, with unit tests.
+- [x] 4. `course-fill.js` + actions, with unit tests.
 - [ ] 5. Search panel UI, CSP update, attribution, and browser tests for the main flows.
 - [ ] 6. Error, offline, overwrite and 9-hole flows, with browser tests.
 - [ ] 7. "Copy pars from your last round here", with tests.
