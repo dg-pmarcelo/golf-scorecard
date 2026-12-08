@@ -13,7 +13,9 @@
     { id: 'score', label: 'Score',        type: 'num',  sum: 'sum' }
   ];
   var NEXT = { '': 'ok', ok: 'no', no: '' };
-  var SYMBOL = { ok: '\u2713', no: '\u2717', '': '' };
+  var SYMBOL = { ok: '\u2713', no: '\u2717', left: '\u2190', right: '\u2192', down: '\u2193', '': '' };
+  // Fairway hit: check, or an arrow for the side missed (short = down). Old saved 'no' marks clear on next tap.
+  var FW_NEXT = { '': 'ok', ok: 'left', left: 'right', right: 'down', down: '', no: '' };
 
   function emptyRound() {
     var holes = [];
@@ -106,7 +108,7 @@
         }
       };
       btn.addEventListener('click', function () {
-        hole[row.id] = NEXT[hole[row.id]];
+        hole[row.id] = (row.id === 'fw' ? FW_NEXT : NEXT)[hole[row.id]];
         save();
         paint();
         refreshDerived();
