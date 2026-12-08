@@ -30,7 +30,9 @@
   }
 
   function normalize(s) {
-    s.settings = s.settings || { autoAdvance: false };
+    s.settings = s.settings || {};
+    // Auto-advance defaults to on until the user changes it in Settings.
+    if (s.settings.autoAdvanceChosen !== true) s.settings.autoAdvance = true;
     s.rounds.forEach(function (r) {
       r.id = String(r.id);
       r.name = r.name || '';
@@ -131,7 +133,7 @@
   }
   function route() {
     var h = location.hash.replace('#', '');
-    view = (h === 'card' || h === 'history') ? h : 'hole';
+    view = (h === 'card' || h === 'history' || h === 'settings') ? h : 'hole';
     render();
     window.scrollTo(0, 0);
   }
@@ -250,10 +252,6 @@
 
     root.appendChild(panel('Putts', '', stepper(round, hole, 'putts', 0)));
     root.appendChild(panel('Score', '', stepper(round, hole, 'score', 1)));
-
-    var auto = el('input', { type: 'checkbox', checked: !!state.settings.autoAdvance });
-    auto.addEventListener('change', function () { state.settings.autoAdvance = auto.checked; save(); });
-    root.appendChild(el('label', { className: 'auto' }, [auto, 'Auto-advance after entering a score']));
 
     var prev = el('button', { type: 'button', textContent: '\u2190', disabled: i === 0 });
     prev.setAttribute('aria-label', 'Previous hole');
@@ -461,12 +459,28 @@
     });
   }
 
+  function renderSettings() {
+    var box = document.getElementById('settingsBody');
+    box.innerHTML = '';
+    var auto = el('input', { type: 'checkbox', checked: !!state.settings.autoAdvance });
+    auto.addEventListener('change', function () {
+      state.settings.autoAdvance = auto.checked;
+      state.settings.autoAdvanceChosen = true;
+      save();
+    });
+    box.appendChild(el('label', { className: 'setting' }, [
+      auto,
+      el('span', {}, ['Auto-advance after entering a score', el('small', { textContent: 'Moves to the next hole shortly after your last score tap.' })])
+    ]));
+  }
+
   function render() {
-    ['hole', 'card', 'history'].forEach(function (v) {
+    ['hole', 'card', 'history', 'settings'].forEach(function (v) {
       document.getElementById('view-' + v).hidden = v !== view;
     });
     if (view === 'hole') renderHole();
     else if (view === 'card') renderCard();
+    else if (view === 'settings') renderSettings();
     else renderHistory();
   }
 

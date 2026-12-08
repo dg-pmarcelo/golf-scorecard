@@ -56,7 +56,6 @@
   .holenav { position:sticky; bottom:0; display:flex; gap:10px; padding:10px 0; background:var(--bg); }
   .holenav button { flex:1; height:56px; font-size:28px; border:0; border-radius:10px; background:var(--brand); color:#fff; }
   .holenav button:disabled { opacity:.3; }
-  label.auto { display:flex; gap:8px; align-items:center; font-size:13px; color:var(--muted); padding:8px 0; }
 
   /* card view */
   .wrap { overflow-x:auto; }
@@ -74,6 +73,11 @@
   td button.mark .hint { color:var(--hint); font-size:12px; font-weight:400; }
   .totals { margin:14px 0; padding:10px; background:var(--surface); border:1px solid var(--line); border-radius:6px; font-size:14px; display:grid; grid-template-columns:repeat(2,1fr); gap:4px 12px; }
   .totals b { float:right; }
+
+  /* settings view */
+  label.setting { display:flex; gap:12px; align-items:flex-start; padding:12px; background:var(--surface); border:1px solid var(--line); border-radius:8px; font-size:16px; }
+  label.setting input { width:22px; height:22px; margin-top:1px; flex:0 0 auto; }
+  label.setting small { display:block; color:var(--muted); font-size:13px; margin-top:2px; }
 
   /* history view */
   .stats { margin:6px 0 12px; padding:10px; background:var(--surface); border:1px solid var(--line); border-radius:6px; font-size:14px; }
@@ -96,10 +100,19 @@
     <button class="tool" data-go="hole">&lsaquo; Hole</button>
     <h1>Scorecard</h1>
     <button class="tool" data-go="history">History</button>
+    <button class="tool" data-go="settings">Settings</button>
     <input type="text" class="name" placeholder="Course / round name" aria-label="Round name">
   </header>
   <div id="card"></div>
   <div class="totals" id="totals"></div>
+</section>
+
+<section id="view-settings" hidden>
+  <header>
+    <button class="tool" data-go="card">&lsaquo; Card</button>
+    <h1>Settings</h1>
+  </header>
+  <div id="settingsBody"></div>
 </section>
 
 <section id="view-history" hidden>
