@@ -31,6 +31,7 @@
 
   function normalize(s) {
     s.settings = s.settings || {};
+    if (['system', 'light', 'dark'].indexOf(s.settings.theme) === -1) s.settings.theme = 'system';
     // Auto-advance defaults to on until the user changes it in Settings.
     if (s.settings.autoAdvanceChosen !== true) s.settings.autoAdvance = true;
     s.rounds.forEach(function (r) {
@@ -56,6 +57,19 @@
   }
 
   var state = load();
+
+  // Theme: 'system' follows the OS; 'light'/'dark' force it. Also tints the browser/status bar.
+  var THEME_COLORS = { light: '#14532d', dark: '#0b1210' };
+  function applyTheme() {
+    var t = state.settings.theme;
+    if (t === 'system') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', t);
+    Array.prototype.forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (m) {
+      var scheme = /dark/.test(m.getAttribute('media') || '') ? 'dark' : 'light';
+      m.setAttribute('content', THEME_COLORS[t === 'system' ? scheme : t]);
+    });
+  }
+  applyTheme();
   var view = 'hole';
   var autoTimer = null;
 
@@ -468,6 +482,14 @@
       state.settings.autoAdvanceChosen = true;
       save();
     });
+    var pick = el('select', { className: 'pick' });
+    [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].forEach(function (o) {
+      pick.appendChild(el('option', { value: o[0], textContent: o[1], selected: state.settings.theme === o[0] }));
+    });
+    pick.setAttribute('aria-label', 'Appearance');
+    pick.addEventListener('change', function () { state.settings.theme = pick.value; save(); applyTheme(); });
+    box.appendChild(el('label', { className: 'setting row' }, [el('span', { textContent: 'Appearance' }), pick]));
+
     box.appendChild(el('label', { className: 'setting' }, [
       auto,
       el('span', {}, ['Auto-advance after entering a score', el('small', { textContent: 'Moves to the next hole shortly after your last score tap.' })])
@@ -511,6 +533,7 @@
         if (!valid(data)) throw new Error('bad shape');
         if (!confirm('Replace all current data with the imported file?')) return;
         state = normalize(data);
+        applyTheme();
         save(); render();
       } catch (err) {
         alert('That file is not a valid scorecard export.');

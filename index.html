@@ -17,11 +17,18 @@
     --green:#14532d; --brand:#14532d; --light:#dcfce7; --line:#d1d5db; --bad:#b91c1c; --badfill:#b91c1c;
     --bg:#f9fafb; --fg:#111827; --surface:#fff; --sumbg:#f3f4f6; --focus:#fffbe6; --muted:#6b7280; --hint:#9ca3af;
   }
+  /* Theme: follows the system unless Settings forces light or dark (data-theme on <html>). */
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
       --green:#4ade80; --brand:#166534; --light:#14301f; --line:#374151; --bad:#f87171; --badfill:#b91c1c;
       --bg:#0b1210; --fg:#f3f4f6; --surface:#16201b; --sumbg:#1e2b24; --focus:#2a3a2f; --muted:#9ca3af; --hint:#6b7280;
     }
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+      --green:#4ade80; --brand:#166534; --light:#14301f; --line:#374151; --bad:#f87171; --badfill:#b91c1c;
+      --bg:#0b1210; --fg:#f3f4f6; --surface:#16201b; --sumbg:#1e2b24; --focus:#2a3a2f; --muted:#9ca3af; --hint:#6b7280;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin:0; font:16px/1.3 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--fg);
@@ -78,6 +85,9 @@
   label.setting { display:flex; gap:12px; align-items:flex-start; padding:12px; background:var(--surface); border:1px solid var(--line); border-radius:8px; font-size:16px; }
   label.setting input { width:22px; height:22px; margin-top:1px; flex:0 0 auto; }
   label.setting small { display:block; color:var(--muted); font-size:13px; margin-top:2px; }
+
+  select.pick { font-size:16px; padding:8px; border:1px solid var(--line); border-radius:6px; background:var(--surface); color:var(--fg); }
+  .setting.row { justify-content:space-between; align-items:center; margin-top:10px; }
 
   /* history view */
   .stats { margin:6px 0 12px; padding:10px; background:var(--surface); border:1px solid var(--line); border-radius:6px; font-size:14px; }
