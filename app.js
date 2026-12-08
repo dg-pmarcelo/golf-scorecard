@@ -290,11 +290,6 @@
     // Spacer keeps the hole title centered now that History lives on the Card screen.
     root.appendChild(el('div', { className: 'bar' }, [cardBtn, el('div', { className: 'title', textContent: 'Hole ' + (i + 1) }), el('div', { className: 'spacer' })]));
 
-    var name = el('input', { type: 'text', className: 'name', placeholder: 'Course / round name' });
-    name.setAttribute('aria-label', 'Round name');
-    bindName(name);
-    root.appendChild(name);
-
     var s = summary(round);
     var stripText = s.played
       ? 'Through ' + s.played + ': Score ' + s.score + (s.vsHoles ? ' (' + fmtVs(s.vs) + ')' : '') + ' \u00b7 Putts ' + s.putts
