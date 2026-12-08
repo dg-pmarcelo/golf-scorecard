@@ -31,6 +31,7 @@
 
   function normalize(s) {
     s.settings = s.settings || {};
+    if (typeof s.settings.celebrations !== 'boolean') s.settings.celebrations = true;
     if (['system', 'light', 'dark'].indexOf(s.settings.theme) === -1) s.settings.theme = 'system';
     // Auto-advance defaults to on until the user changes it in Settings.
     if (s.settings.autoAdvanceChosen !== true) s.settings.autoAdvance = true;
@@ -183,6 +184,50 @@
     return ctl;
   }
 
+  // ---------- celebrations ----------
+  var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+
+  function fx(className, text, ms) {
+    var n = el('div', { className: 'fx ' + className, textContent: text });
+    n.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(n);
+    setTimeout(function () { n.remove(); }, ms);
+    return n;
+  }
+
+  function banner(text) {
+    var n = el('div', { className: 'fx-banner', textContent: text });
+    n.setAttribute('role', 'status');
+    document.body.appendChild(n);
+    setTimeout(function () { n.remove(); }, 1800);
+  }
+
+  function confetti(count) {
+    var colors = ['#22c55e', '#fbbf24', '#3b82f6', '#ef4444', '#a855f7', '#f97316'];
+    for (var i = 0; i < count; i++) {
+      var p = fx('confetti', '', 1800);
+      var angle = Math.random() * Math.PI * 2, dist = 120 + Math.random() * 220;
+      p.style.background = colors[i % colors.length];
+      p.style.setProperty('--dx', Math.round(Math.cos(angle) * dist) + 'px');
+      p.style.setProperty('--dy', Math.round(Math.sin(angle) * dist - 80) + 'px');
+      p.style.setProperty('--rot', Math.round(Math.random() * 720 - 360) + 'deg');
+      p.style.animationDelay = Math.round(Math.random() * 120) + 'ms';
+    }
+  }
+
+  // Returns true when an effect played.
+  function celebrate(hole) {
+    var par = num(hole.par), sc = num(hole.score);
+    if (!state.settings.celebrations || reduceMotion.matches || !par || !sc) return false;
+    var vs = sc - par;
+    if (sc === 1) { confetti(80); fx('pop', '\u26f3', 1800); banner('Hole in one!'); }
+    else if (vs <= -2) { fx('pop', '\ud83e\udd85', 1800); banner(vs === -2 ? 'Eagle!' : 'Albatross!'); }
+    else if (vs === -1) { fx('fly', '\ud83d\udc26', 1800); banner('Birdie!'); }
+    else if (vs === 0) { confetti(40); banner('Par'); }
+    else return false;
+    return true;
+  }
+
   function stepper(round, hole, id, min) {
     var shown = hole[id] === '' ? '\u2013' : hole[id];
     var par = num(hole.par);
@@ -199,9 +244,16 @@
       }
       save();
       renderHole();
-      if (id === 'score' && state.settings.autoAdvance && hole.score !== '' && round.hole < 17) {
+      if (id === 'score' && hole.score !== '') {
+        // Wait until tapping stops, then celebrate (if any) and auto-advance.
         var at = round.hole;
-        autoTimer = setTimeout(function () { if (view === 'hole' && round.hole === at) setHole(at + 1); }, 1800);
+        autoTimer = setTimeout(function () {
+          if (view !== 'hole' || round.hole !== at) return;
+          var played = celebrate(hole);
+          if (state.settings.autoAdvance && at < 17) {
+            autoTimer = setTimeout(function () { if (view === 'hole' && round.hole === at) setHole(at + 1); }, played ? 1900 : 600);
+          }
+        }, 1200);
       }
     }
     var minus = el('button', { type: 'button', className: 'opt step', textContent: '\u2212' });
@@ -253,9 +305,11 @@
     var parCtl = choiceRow(hole, 'par', [['3', '3', false, 'Par 3'], ['4', '4', false, 'Par 4'], ['5', '5', false, 'Par 5']]);
     root.appendChild(panel('Par', '', parCtl));
 
-    root.appendChild(panel('Fairway hit', 'arrow = missed that way',
-      choiceRow(hole, 'fw', [['ok', '\u2713', false, 'Fairway hit'], ['left', '\u2190', true, 'Missed left'], ['right', '\u2192', true, 'Missed right'], ['down', '\u2193', true, 'Missed short']]),
-      num(hole.par) === 3));
+    // No fairway on par 3s, so the row is hidden entirely.
+    if (num(hole.par) !== 3) {
+      root.appendChild(panel('Fairway hit', 'arrow = missed that way',
+        choiceRow(hole, 'fw', [['ok', '\u2713', false, 'Fairway hit'], ['left', '\u2190', true, 'Missed left'], ['right', '\u2192', true, 'Missed right'], ['down', '\u2193', true, 'Missed short']])));
+    }
 
     var t = g1Target(hole.par);
     root.appendChild(panel('100-yd game', t === '' ? 'set par for target' : 'reach 100 in ' + t,
@@ -489,6 +543,13 @@
     pick.setAttribute('aria-label', 'Appearance');
     pick.addEventListener('change', function () { state.settings.theme = pick.value; save(); applyTheme(); });
     box.appendChild(el('label', { className: 'setting row' }, [el('span', { textContent: 'Appearance' }), pick]));
+
+    var cel = el('input', { type: 'checkbox', checked: !!state.settings.celebrations });
+    cel.addEventListener('change', function () { state.settings.celebrations = cel.checked; save(); });
+    box.appendChild(el('label', { className: 'setting' }, [
+      cel,
+      el('span', {}, ['Celebrations', el('small', { textContent: 'Confetti on par, a bird on birdie, an eagle on eagle. Off when iOS Reduce Motion is on.' })])
+    ]));
 
     box.appendChild(el('label', { className: 'setting' }, [
       auto,
