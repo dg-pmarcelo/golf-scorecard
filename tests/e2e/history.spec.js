@@ -34,12 +34,12 @@ test('lists rounds newest first with a summary line', async ({ page }) => {
 
 test('stats wait for a completed round', async ({ page }) => {
   await page.goto('/#history');
-  await expect(page.locator('#stats')).toHaveText('Stats appear once a round has all 18 scores.');
+  await expect(page.locator('#historyStats')).toHaveText('Stats appear once a round has all 18 scores.');
 });
 
 test('stats average completed rounds and chart the trend', async ({ page }) => {
   await seed(page, dataOf([completed(1, 5), completed(2, 4)]), '/#history');
-  const stats = page.locator('#stats');
+  const stats = page.locator('#historyStats');
   await expect(stats).toContainText(/Rounds\s*2/);
   await expect(stats).toContainText(/Avg score\s*81 \(\+9\)/);
   await expect(stats).toContainText(/Avg putts\s*36/);

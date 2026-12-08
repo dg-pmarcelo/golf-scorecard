@@ -568,6 +568,21 @@ button.result {
   color: var(--green);
 }
 
+/* backup reminder (History) */
+.reminder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 10px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--light);
+  color: var(--fg);
+  font-size: 14px;
+}
+
 /* history view */
 .stats {
   margin: 6px 0 12px;

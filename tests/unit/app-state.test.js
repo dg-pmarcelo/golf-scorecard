@@ -142,3 +142,11 @@ test('replaceAll also replaces saved courses', () => {
   app.actions.replaceAll(app.state.data, app.state.settings, { version: 1, courses: [] });
   assert.deepEqual(JSON.parse(storage.getItem(KEYS.courses)).courses, []);
 });
+
+test('markBackedUp records the time and a fingerprint of the rounds', () => {
+  const { app, storage } = setup();
+  app.actions.markBackedUp(Date.UTC(2026, 0, 1));
+  const s = JSON.parse(storage.getItem(KEYS.settings));
+  assert.equal(s.lastBackup.at, '2026-01-01T00:00:00.000Z');
+  assert.match(s.lastBackup.fingerprint, /^[0-9a-f]{8}:[0-9a-f]+$/);
+});

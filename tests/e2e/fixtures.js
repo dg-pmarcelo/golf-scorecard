@@ -6,7 +6,27 @@ export const KEYS = { data: 'golf-scorecard:data', settings: 'golf-scorecard:set
 export const test = base.extend({
   // Console errors matching these patterns don't fail the test (for tests that expect them).
   allowedErrors: [[], { option: true }],
-  page: async ({ page, allowedErrors }, use) => {
+  // File sharing (the iPhone share sheet). 'off': unavailable, so files download (stable in every
+  // browser). 'save' / 'cancel': a fake share sheet that records the file or is dismissed.
+  share: ['off', { option: true }],
+  page: async ({ page, allowedErrors, share }, use) => {
+    await page.addInitScript((mode) => {
+      if (mode === 'off') {
+        Object.defineProperty(Navigator.prototype, 'canShare', { value: undefined, configurable: true });
+        Object.defineProperty(Navigator.prototype, 'share', { value: undefined, configurable: true });
+        return;
+      }
+      window.__shared = [];
+      Object.defineProperty(Navigator.prototype, 'canShare', { value: (d) => !!d?.files?.length, configurable: true });
+      Object.defineProperty(Navigator.prototype, 'share', {
+        configurable: true,
+        value: async (d) => {
+          if (mode === 'cancel') throw new DOMException('Share canceled', 'AbortError');
+          const f = d.files[0];
+          window.__shared.push({ name: f.name, type: f.type, text: await f.text() });
+        }
+      });
+    }, share);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => {

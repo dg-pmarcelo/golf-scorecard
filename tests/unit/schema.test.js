@@ -198,3 +198,17 @@ test('backups carry saved courses; older backups without them still import', asy
   delete old.courses;
   assert.deepEqual(fromBackup(JSON.stringify(old)).courses.courses, []);
 });
+
+test('lastBackup is kept when valid and dropped when malformed', () => {
+  const good = { at: '2026-12-01T10:00:00.000Z', fingerprint: 'abc:1' };
+  assert.deepEqual(validateSettings({ lastBackup: good }).lastBackup, good);
+  for (const bad of [
+    { at: 'yesterday', fingerprint: 'x' },
+    { at: good.at },
+    { at: good.at, fingerprint: 'x'.repeat(65) },
+    'x'
+  ]) {
+    assert.equal(validateSettings({ lastBackup: bad }).lastBackup, null);
+  }
+  assert.equal(defaultSettings().lastBackup, null);
+});

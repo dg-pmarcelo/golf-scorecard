@@ -58,9 +58,13 @@
         <button class="tool primary" id="exportCsv">CSV</button>
         <button class="tool" id="exportJson">JSON (backup)</button>
         <button class="tool" id="exportCancel">Cancel</button>
-        <small>CSV opens in Numbers, Excel or Sheets. Use JSON to back up and Import later.</small>
+        <small
+          >CSV opens in Numbers, Excel or Sheets. JSON is a full backup you can Import later. On iPhone, choose Save to
+          Files &rsaquo; iCloud Drive to keep it safe.</small
+        >
       </div>
-      <div class="stats" id="stats"></div>
+      <div class="reminder" id="backupReminder" role="status" hidden></div>
+      <div class="stats" id="historyStats"></div>
       <ul class="history" id="historyList"></ul>
     </section>
 

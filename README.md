@@ -1,7 +1,9 @@
 # Golf Scorecard
 
 Static web app, no backend. Rounds and settings live in the browser's localStorage (format: `js/data/schema.js`).
-Use Export > JSON (backup) and Import to back up and restore; Export > CSV is for spreadsheets.
+Back up with Export > JSON (backup): on iPhone the share sheet opens, so choose Save to Files > iCloud Drive.
+Restore with Import, which can pick the file from iCloud Drive. Export > CSV is for spreadsheets.
+The History page reminds you when rounds have changed and the last backup is a week old (or never).
 
 Rows: Par, Fairway hit, Scoring Zone, Convert, Shanks, Putts, Score.
 

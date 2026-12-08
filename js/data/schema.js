@@ -10,7 +10,8 @@
 //            scoringZone, convert: 'pass' | 'fail' | null }
 //
 // Settings (version 1):
-//   { version: 1, autoAdvance: boolean, celebrations: boolean, theme: 'system' | 'light' | 'dark' }
+//   { version: 1, autoAdvance: boolean, celebrations: boolean, theme: 'system' | 'light' | 'dark',
+//     lastBackup: { at: ISO string, fingerprint: string } | null }
 //
 // Backup file (JSON export):
 //   { app: 'golf-scorecard', version: 1, exportedAt: ISO string, data, settings, courses? }
@@ -54,6 +55,7 @@ import { validateCourse, isCourseId, cleanText, COURSE_SOURCE } from './course.j
  * @property {boolean} autoAdvance
  * @property {boolean} celebrations
  * @property {'system' | 'light' | 'dark'} theme
+ * @property {{ at: string, fingerprint: string } | null} lastBackup  when a JSON backup was last saved
  */
 
 export const SCHEMA_VERSION = 1;
@@ -104,7 +106,8 @@ export const defaultSettings = () => ({
   version: SCHEMA_VERSION,
   autoAdvance: true,
   celebrations: true,
-  theme: 'system'
+  theme: 'system',
+  lastBackup: null
 });
 
 /** Thrown when stored or imported data doesn't match the format. */
@@ -189,8 +192,15 @@ export function validateSettings(s) {
     version: SCHEMA_VERSION,
     autoAdvance: typeof s.autoAdvance === 'boolean' ? s.autoAdvance : d.autoAdvance,
     celebrations: typeof s.celebrations === 'boolean' ? s.celebrations : d.celebrations,
-    theme: THEMES.includes(s.theme) ? s.theme : d.theme
+    theme: THEMES.includes(s.theme) ? s.theme : d.theme,
+    lastBackup: validLastBackup(s.lastBackup)
   };
+}
+
+function validLastBackup(b) {
+  if (!b || typeof b !== 'object' || typeof b.at !== 'string' || Number.isNaN(Date.parse(b.at))) return null;
+  if (typeof b.fingerprint !== 'string' || b.fingerprint.length > 64) return null;
+  return { at: b.at, fingerprint: b.fingerprint };
 }
 
 export const MAX_SAVED_COURSES = 50;

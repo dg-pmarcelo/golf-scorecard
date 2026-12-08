@@ -7,6 +7,7 @@
 import { HOLES } from './domain/rules.js';
 import { newRound, rememberCourse } from './data/schema.js';
 import { parsToApply } from './domain/course-fill.js';
+import { fingerprint } from './domain/backup.js';
 
 /** @typedef {import('./data/schema.js').Data} Data */
 /** @typedef {import('./data/schema.js').Settings} Settings */
@@ -126,6 +127,12 @@ export function createAppState(store) {
       });
       if (!round.course && from.course) round.course = { ...from.course };
       commit({ data: true });
+    },
+
+    /** Record that a JSON backup was just saved (drives the backup reminder). */
+    markBackedUp(now = Date.now()) {
+      state.settings.lastBackup = { at: new Date(now).toISOString(), fingerprint: fingerprint(state.data) };
+      commit({ settings: true });
     },
 
     /** Replace everything with an imported backup. */

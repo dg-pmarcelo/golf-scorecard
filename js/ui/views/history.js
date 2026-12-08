@@ -6,6 +6,8 @@ import { toBackup, fromBackup } from '../../data/schema.js';
 import { state, actions } from '../../state.js';
 import { el, svgEl, button, clear, byId } from '../dom.js';
 import { go } from '../router.js';
+import { saveFile, fileDate } from '../share.js';
+import { backupReminder } from '../../domain/backup.js';
 
 const round1 = (n) => String(Math.round(n * 10) / 10);
 const pct = (rate) => (rate === null ? '\u2013' : Math.round(100 * rate) + '%');
@@ -37,7 +39,7 @@ function trendChart(scores) {
 }
 
 function renderStats() {
-  const box = byId('stats');
+  const box = byId('historyStats');
   clear(box);
   const st = completedStats(state.data.rounds);
   if (!st) {
@@ -93,18 +95,34 @@ function roundItem(r) {
 }
 
 export function renderHistory() {
+  renderReminder();
   renderStats();
   byId('historyList').replaceChildren(...state.data.rounds.slice().reverse().map(roundItem));
 }
 
 // ---------- actions in the History header ----------
-function download(text, type, ext) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = el('a', { href: url, download: 'golf-scorecard-' + new Date().toISOString().slice(0, 10) + '.' + ext });
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+const backupName = (ext) => `golf-scorecard-${fileDate()}.${ext}`;
+
+/** Save a JSON backup (share sheet on iPhone). Returns true unless the golfer cancelled. */
+async function backUp() {
+  const result = await saveFile(JSON.stringify(toBackup(state), null, 2), backupName('json'), 'application/json');
+  if (result === 'cancelled') return false;
+  actions.markBackedUp();
+  return true;
+}
+
+function renderReminder() {
+  const box = byId('backupReminder');
+  const due = backupReminder(state.data, state.settings.lastBackup);
+  box.hidden = !due;
+  if (!due) return box.replaceChildren();
+  const when = due.never
+    ? "You haven't backed up yet."
+    : `Last backup was ${due.days} days ago, and you've played since.`;
+  box.replaceChildren(
+    el('span', { textContent: when + ' Your rounds are only on this phone.' }),
+    button('Back up now', () => backUp(), { className: 'tool primary' })
+  );
 }
 
 function importBackup(text) {
@@ -131,14 +149,14 @@ export function bindHistoryActions() {
 
   $('export').addEventListener('click', () => (menu.hidden = !menu.hidden));
   $('exportCancel').addEventListener('click', () => (menu.hidden = true));
-  $('exportCsv').addEventListener('click', () => {
+  $('exportCsv').addEventListener('click', async () => {
+    menu.hidden = true;
     // BOM so Excel reads the file as UTF-8.
-    download('\ufeff' + toCsv(state.data.rounds), 'text/csv;charset=utf-8', 'csv');
-    menu.hidden = true;
+    await saveFile('\ufeff' + toCsv(state.data.rounds), backupName('csv'), 'text/csv;charset=utf-8');
   });
-  $('exportJson').addEventListener('click', () => {
-    download(JSON.stringify(toBackup(state), null, 2), 'application/json', 'json');
+  $('exportJson').addEventListener('click', async () => {
     menu.hidden = true;
+    await backUp();
   });
 
   const file = byId('importFile', HTMLInputElement);
