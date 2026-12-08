@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scorecard">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Golf Scorecard</title>
+<style>
+  :root { --green:#14532d; --light:#dcfce7; --line:#d1d5db; --bad:#b91c1c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.3 -apple-system, system-ui, sans-serif; background:#f9fafb; color:#111827;
+         padding: env(safe-area-inset-top) 8px env(safe-area-inset-bottom); }
+  header { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:10px 0; }
+  header input[type=text] { flex:1; min-width:140px; padding:8px; font-size:16px; border:1px solid var(--line); border-radius:6px; }
+  button.tool { padding:8px 12px; border:1px solid var(--green); background:#fff; color:var(--green); border-radius:6px; font-size:14px; }
+  button.tool.primary { background:var(--green); color:#fff; }
+  h2 { font-size:14px; margin:14px 0 4px; color:var(--green); }
+  .wrap { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; background:#fff; table-layout:fixed; }
+  th, td { border:1px solid var(--line); padding:0; text-align:center; height:40px; }
+  th.label { width:84px; text-align:left; padding:0 6px; font-size:12px; background:var(--light); position:sticky; left:0; }
+  thead th { background:var(--green); color:#fff; font-size:13px; }
+  td.sum { background:#f3f4f6; font-weight:600; font-size:14px; width:46px; }
+  td input { width:100%; height:100%; border:0; text-align:center; font-size:16px; background:transparent; padding:0; border-radius:0; }
+  td input:focus { outline:2px solid var(--green); outline-offset:-2px; background:#fffbe6; }
+  td button.mark { width:100%; height:100%; border:0; background:transparent; font-size:18px; padding:0; }
+  td button.mark.ok { color:var(--green); font-weight:700; }
+  td button.mark.no { color:var(--bad); font-weight:700; }
+  td button.mark .hint { color:#9ca3af; font-size:12px; font-weight:400; }
+  .totals { margin:14px 0; padding:10px; background:#fff; border:1px solid var(--line); border-radius:6px; font-size:14px; display:grid; grid-template-columns:repeat(2,1fr); gap:4px 12px; }
+  .totals b { float:right; }
+  ul.history { list-style:none; padding:0; margin:0 0 24px; }
+  ul.history li { display:flex; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  ul.history li span { flex:1; }
+</style>
+</head>
+<body>
+<header>
+  <input type="text" id="roundName" placeholder="Course / round name" aria-label="Round name">
+  <button class="tool primary" id="newRound">New round</button>
+  <button class="tool" id="export">Export</button>
+  <button class="tool" id="import">Import</button>
+  <input type="file" id="importFile" accept="application/json" hidden>
+</header>
+
+<div id="card"></div>
+<div class="totals" id="totals"></div>
+
+<h2>History</h2>
+<ul class="history" id="history"></ul>
+
+<script src="app.js"></script>
+</body>
+</html>
