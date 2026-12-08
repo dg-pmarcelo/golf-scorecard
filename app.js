@@ -287,9 +287,8 @@
 
     var cardBtn = el('button', { type: 'button', className: 'tool', textContent: '\u2039 Card' });
     cardBtn.addEventListener('click', function () { go('card'); });
-    var histBtn = el('button', { type: 'button', className: 'tool', textContent: 'History' });
-    histBtn.addEventListener('click', function () { go('history'); });
-    root.appendChild(el('div', { className: 'bar' }, [cardBtn, el('div', { className: 'title', textContent: 'Hole ' + (i + 1) }), histBtn]));
+    // Spacer keeps the hole title centered now that History lives on the Card screen.
+    root.appendChild(el('div', { className: 'bar' }, [cardBtn, el('div', { className: 'title', textContent: 'Hole ' + (i + 1) }), el('div', { className: 'spacer' })]));
 
     var name = el('input', { type: 'text', className: 'name', placeholder: 'Course / round name' });
     name.setAttribute('aria-label', 'Round name');

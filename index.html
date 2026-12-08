@@ -45,6 +45,10 @@
   h2 { font-size:14px; margin:14px 0 4px; color:var(--green); }
 
   /* hole view */
+  .navrow { display:flex; gap:8px; margin:0 0 10px; }
+  .navrow button.tool { flex:1; padding:10px 12px; font-size:15px; }
+  #view-card > input.name { display:block; }
+  .bar .spacer { min-width:84px; }
   .bar { display:flex; align-items:center; gap:8px; padding:8px 0 6px; }
   .bar .title { flex:1; text-align:center; font-size:22px; font-weight:700; color:var(--green); }
   .bar button.tool { min-width:84px; }
@@ -147,10 +151,12 @@
   <header>
     <button class="tool" data-go="hole">&lsaquo; Hole</button>
     <h1>Scorecard</h1>
+  </header>
+  <div class="navrow">
     <button class="tool" data-go="history">History</button>
     <button class="tool" data-go="settings">Settings</button>
-    <input type="text" class="name" placeholder="Course / round name" aria-label="Round name">
-  </header>
+  </div>
+  <input type="text" class="name" placeholder="Course / round name" aria-label="Round name">
   <div id="card"></div>
   <div class="totals" id="totals"></div>
 </section>
