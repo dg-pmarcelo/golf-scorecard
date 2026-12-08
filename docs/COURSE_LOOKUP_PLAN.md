@@ -120,7 +120,7 @@ Each step: `npm test` passes, commit, push to `main`, confirm CI is green.
 - [x] 6. Error, offline, overwrite and 9-hole flows, with browser tests.
 - [x] 7. "Copy pars from your last round here", with tests.
 - [x] 8. Docs: README (feature + attribution), AGENTS.md layout, this plan's checkboxes.
-- [ ] 9. Check on the live site in Chromium and WebKit; ask the owner to try it on the iPhone.
+- [x] 9. Checked on the live site in Chromium and WebKit against the real API (Pebble Beach: 18 pars, 36/36). iPhone check is with the owner.
 
 ## Open questions
 
