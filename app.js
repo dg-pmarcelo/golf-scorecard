@@ -234,13 +234,7 @@
       : 'No scores yet';
     root.appendChild(el('div', { className: 'strip', textContent: stripText }));
 
-    // Par: quick 3/4/5 plus a free-form box for other values.
     var parCtl = choiceRow(hole, 'par', [['3', '3', false, 'Par 3'], ['4', '4', false, 'Par 4'], ['5', '5', false, 'Par 5']]);
-    var other = el('input', { type: 'text', inputMode: 'numeric', pattern: '[0-9]*', maxLength: 2, className: 'other', placeholder: '#', value: ['3', '4', '5'].indexOf(hole.par) === -1 ? hole.par : '' });
-    other.setAttribute('aria-label', 'Other par');
-    other.addEventListener('input', function () { other.value = other.value.replace(/\D/g, ''); hole.par = other.value; save(); });
-    other.addEventListener('change', renderHole);
-    parCtl.appendChild(other);
     root.appendChild(panel('Par', '', parCtl));
 
     root.appendChild(panel('Fairway hit', 'arrow = missed that way',
@@ -426,11 +420,11 @@
       var pts = scores.map(function (v, i) { return [10 + i * (280 / (n - 1)), 10 + (hi - v) * (50 / span)]; });
       var line = document.createElementNS(NS, 'polyline');
       line.setAttribute('points', pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' '));
-      line.setAttribute('fill', 'none'); line.setAttribute('stroke', '#14532d'); line.setAttribute('stroke-width', '2');
+      line.setAttribute('fill', 'none'); line.setAttribute('stroke', 'currentColor'); line.setAttribute('stroke-width', '2');
       svg.appendChild(line);
       pts.forEach(function (p) {
         var c = document.createElementNS(NS, 'circle');
-        c.setAttribute('cx', p[0]); c.setAttribute('cy', p[1]); c.setAttribute('r', '3'); c.setAttribute('fill', '#14532d');
+        c.setAttribute('cx', p[0]); c.setAttribute('cy', p[1]); c.setAttribute('r', '3'); c.setAttribute('fill', 'currentColor');
         svg.appendChild(c);
       });
       box.appendChild(svg);
