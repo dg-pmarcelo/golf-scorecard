@@ -16,7 +16,8 @@ const NOW = Date.UTC(2026, 0, 2, 12);
 
 test('newRound is 18 blank holes dated today', () => {
   const r = newRound(NOW);
-  assert.equal(r.id, String(NOW));
+  assert.match(r.id, /^[0-9a-f-]{32,36}$/);
+  assert.notEqual(newRound(NOW).id, r.id);
   assert.equal(r.date, '2026-01-02');
   assert.equal(r.currentHole, 0);
   assert.equal(r.holes.length, 18);
@@ -90,4 +91,17 @@ test('fromBackup rejects files that are not backups', () => {
   assert.throws(() => fromBackup('not json'), SchemaError);
   assert.throws(() => fromBackup('{"rounds":[]}'), /not a golf-scorecard backup/);
   assert.throws(() => fromBackup(JSON.stringify({ app: 'golf-scorecard', data: {} })), SchemaError);
+});
+
+test('newId falls back when randomUUID is unavailable (plain HTTP)', async () => {
+  const { newId } = await import('../../js/data/schema.js');
+  const real = globalThis.crypto.randomUUID;
+  globalThis.crypto.randomUUID = undefined;
+  try {
+    const a = newId();
+    assert.match(a, /^[0-9a-f]{32}$/);
+    assert.notEqual(newId(), a);
+  } finally {
+    globalThis.crypto.randomUUID = real;
+  }
 });

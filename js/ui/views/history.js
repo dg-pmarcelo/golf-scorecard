@@ -2,11 +2,10 @@
 import { HOLES, fmtVs } from '../../domain/rules.js';
 import { summary, completedStats } from '../../domain/stats.js';
 import { toCsv } from '../../data/export.js';
-import { newRound, toBackup, fromBackup } from '../../data/schema.js';
-import { state, save, replaceAll } from '../../state.js';
+import { toBackup, fromBackup } from '../../data/schema.js';
+import { state, actions } from '../../state.js';
 import { el, svgEl, button, clear } from '../dom.js';
-import { applyTheme } from '../theme.js';
-import { go, refresh } from '../router.js';
+import { go } from '../router.js';
 
 const round1 = (n) => String(Math.round(n * 10) / 10);
 const pct = (rate) => (rate === null ? '\u2013' : Math.round(100 * rate) + '%');
@@ -55,21 +54,10 @@ function roundDetail(s) {
   );
 }
 
-function deleteRound(r) {
-  if (!confirm('Delete this round?')) return;
-  const d = state.data;
-  d.rounds = d.rounds.filter((x) => x.id !== r.id);
-  if (!d.rounds.length) d.rounds.push(newRound());
-  if (r.id === d.currentRoundId) d.currentRoundId = d.rounds[d.rounds.length - 1].id;
-  save();
-  refresh();
-}
-
 function roundItem(r) {
   const isOpen = r.id === state.data.currentRoundId;
   const open = () => {
-    state.data.currentRoundId = r.id;
-    save();
+    actions.openRound(r.id, { render: false });
     go('hole');
   };
   return el('li', {}, [
@@ -78,7 +66,7 @@ function roundItem(r) {
       el('small', { textContent: roundDetail(summary(r)) })
     ]),
     button(isOpen ? 'Resume' : 'Open', open, { className: 'tool' }),
-    button('Delete', () => deleteRound(r), { className: 'tool' })
+    button('Delete', () => confirm('Delete this round?') && actions.deleteRound(r.id), { className: 'tool' })
   ]);
 }
 
@@ -106,9 +94,7 @@ function importBackup(text) {
     return;
   }
   if (!confirm('Replace all current data with the imported file?')) return;
-  replaceAll(backup.data, backup.settings);
-  applyTheme(state.settings.theme);
-  refresh();
+  actions.replaceAll(backup.data, backup.settings);
 }
 
 /** Wire up the static buttons in the History header (call once at startup). */
@@ -117,10 +103,7 @@ export function bindHistoryActions() {
   const menu = $('exportMenu');
 
   $('newRound').addEventListener('click', () => {
-    const r = newRound();
-    state.data.rounds.push(r);
-    state.data.currentRoundId = r.id;
-    save();
+    actions.startNewRound({ render: false });
     go('hole');
   });
 

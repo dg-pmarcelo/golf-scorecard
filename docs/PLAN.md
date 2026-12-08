@@ -49,8 +49,10 @@ Status legend: [ ] todo, [x] done.
 - [x] Offline e2e test (service worker on, network off).
 
 ## Phase 4: other improvements
-- [ ] One update flow: views read state and call actions; actions change state, save, and
-      re-render. Removes the Card view's separate in-place update path.
+- [x] One update flow: views read state and call actions; actions change state, save, and
+      re-render (`js/app-state.js`, unit tested). Card number cells save with `{ render: false }`
+      and update totals in place, so the iPhone keyboard stays up while typing.
+- [x] Random round ids (two rounds made in the same millisecond used to collide).
 - [ ] ESLint + Prettier, `.editorconfig`, run in CI and the pre-commit hook.
 - [ ] Type checking with JSDoc + `// @ts-check`, checked by `tsc --noEmit` in CI (no build step).
 - [ ] Content-Security-Policy `<meta>` allowing only same-origin scripts and styles.

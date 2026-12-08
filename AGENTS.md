@@ -32,7 +32,8 @@ Instructions for AI coding agents (Claude, Kiro, others) and humans.
 ## Layout
 - `index.html`: page skeleton (one `<section id="view-NAME">` per screen). `css/styles.css`: all styles.
 - `js/main.js`: entry point; wires screens to the router.
-- `js/state.js`: loaded data and settings, plus `save()` helpers. Views change state through it.
+- `js/app-state.js`: state plus `actions`, the only way to change it (see the comment at the top).
+  `js/state.js` creates the app's instance on localStorage.
 - `js/domain/`: golf rules (`rules.js`) and totals/stats (`stats.js`). Pure functions, no DOM.
 - `js/data/schema.js`: the saved data format (documented at the top), factories, validation.
   Change the format only here, and bump `SCHEMA_VERSION` with a migration once real data exists.

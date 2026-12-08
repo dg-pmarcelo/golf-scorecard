@@ -1,7 +1,6 @@
 // Settings view: appearance, celebrations, auto-advance.
-import { state, saveSettings } from '../../state.js';
+import { state, actions } from '../../state.js';
 import { el, clear } from '../dom.js';
-import { applyTheme } from '../theme.js';
 
 const THEME_OPTIONS = [
   ['system', 'System'],
@@ -15,20 +14,13 @@ function appearance() {
     { className: 'pick', 'aria-label': 'Appearance' },
     THEME_OPTIONS.map(([value, text]) => el('option', { value, textContent: text, selected: state.settings.theme === value }))
   );
-  pick.addEventListener('change', () => {
-    state.settings.theme = pick.value;
-    saveSettings();
-    applyTheme(pick.value);
-  });
+  pick.addEventListener('change', () => actions.setSetting('theme', pick.value));
   return el('label', { className: 'setting row' }, [el('span', { textContent: 'Appearance' }), pick]);
 }
 
 function toggle(key, title, help) {
   const box = el('input', { type: 'checkbox', checked: state.settings[key] });
-  box.addEventListener('change', () => {
-    state.settings[key] = box.checked;
-    saveSettings();
-  });
+  box.addEventListener('change', () => actions.setSetting(key, box.checked));
   return el('label', { className: 'setting' }, [box, el('span', {}, [title, el('small', { textContent: help })])]);
 }
 

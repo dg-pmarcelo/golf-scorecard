@@ -25,9 +25,19 @@ const today = (now) => new Date(now).toISOString().slice(0, 10);
 
 export const newHole = () => ({ par: null, fairway: null, scoringZone: null, convert: null, putts: null, score: null });
 
-export function newRound(now = Date.now()) {
+/**
+ * A unique round id (random, so rounds created in the same millisecond don't collide).
+ * randomUUID needs HTTPS or localhost; getRandomValues covers plain-HTTP testing on a LAN.
+ */
+export function newId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  const b = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+export function newRound(now = Date.now(), id = newId()) {
   return {
-    id: String(now),
+    id,
     name: '',
     date: today(now),
     currentHole: 0,

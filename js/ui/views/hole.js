@@ -1,7 +1,7 @@
 // Hole view: one hole at a time with big tap targets. The default screen.
 import { HOLES, fmtVs, showsFairwayRow, scoringZoneTarget, vsPar } from '../../domain/rules.js';
 import { summary } from '../../domain/stats.js';
-import { state, save, currentRound, setCurrentHole } from '../../state.js';
+import { state, actions, currentRound } from '../../state.js';
 import { el, button, clear } from '../dom.js';
 import { buzz, celebrate } from '../effects.js';
 import { go, currentView } from '../router.js';
@@ -18,8 +18,7 @@ export const cancelAutoAdvance = () => clearTimeout(autoTimer);
 
 function moveTo(i) {
   cancelAutoAdvance();
-  setCurrentHole(i);
-  renderHole();
+  actions.setCurrentHole(i);
   window.scrollTo(0, 0);
 }
 
@@ -36,7 +35,7 @@ function scheduleAfterScore(round, hole) {
 }
 
 /** Exclusive buttons; tapping the selected one clears it. options: [value, text, aria-label, bad?]. */
-function choiceRow(hole, field, options) {
+function choiceRow(index, hole, field, options) {
   return el(
     'div',
     { className: 'ctl' },
@@ -46,9 +45,7 @@ function choiceRow(hole, field, options) {
         text,
         () => {
           buzz();
-          hole[field] = sel ? null : value;
-          save();
-          renderHole();
+          actions.setHoleField(index, field, sel ? null : value);
         },
         { className: 'opt' + (sel ? ' sel' : '') + (sel && bad ? ' bad' : ''), 'aria-label': label, 'aria-pressed': String(sel) }
       );
@@ -57,21 +54,24 @@ function choiceRow(hole, field, options) {
 }
 
 /** − value + control. Score starts at par on the first +; putts can go to 0; below min clears. */
+/** The value after tapping − or + on a stepper, or undefined for no change. */
+function stepped(hole, field, min, delta) {
+  const v = hole[field];
+  if (v === null) {
+    if (delta > 0) return field === 'score' && hole.par ? hole.par : Math.max(1, min);
+    return min === 0 ? 0 : undefined;
+  }
+  return v + delta < min ? null : v + delta;
+}
+
 function stepper(round, hole, field, min) {
   const bump = (delta) => {
     buzz();
     cancelAutoAdvance();
-    if (hole[field] === null) {
-      if (delta > 0) hole[field] = field === 'score' && hole.par ? hole.par : Math.max(1, min);
-      else if (min === 0) hole[field] = 0;
-      else return;
-    } else {
-      const n = hole[field] + delta;
-      hole[field] = n < min ? null : n;
-    }
-    save();
-    renderHole();
-    if (field === 'score' && hole.score !== null) scheduleAfterScore(round, hole);
+    const value = stepped(hole, field, min, delta);
+    if (value === undefined) return;
+    actions.setHoleField(round.currentHole, field, value);
+    if (field === 'score' && value !== null) scheduleAfterScore(round, hole);
   };
   const val = el('div', { className: 'val', textContent: hole[field] === null ? '\u2013' : String(hole[field]) });
   const vs = field === 'score' ? vsPar(hole) : null;
@@ -113,14 +113,14 @@ export function renderHole() {
   );
   view.appendChild(el('div', { className: 'strip', textContent: stripText(round) }));
 
-  view.appendChild(panel('Par', '', choiceRow(hole, 'par', [3, 4, 5].map((p) => [p, String(p), 'Par ' + p]))));
+  view.appendChild(panel('Par', '', choiceRow(i, hole, 'par', [3, 4, 5].map((p) => [p, String(p), 'Par ' + p]))));
 
   if (showsFairwayRow(hole.par)) {
     view.appendChild(
       panel(
         'Fairway hit',
         'arrow = missed that way',
-        choiceRow(hole, 'fairway', [
+        choiceRow(i, hole, 'fairway', [
           ['hit', '\u2713', 'Fairway hit'],
           ['left', '\u2190', 'Missed left', true],
           ['right', '\u2192', 'Missed right', true],
@@ -135,7 +135,7 @@ export function renderHole() {
     panel(
       'Scoring Zone',
       target === null ? 'set par for target' : 'reach 100 in ' + target,
-      choiceRow(hole, 'scoringZone', [
+      choiceRow(i, hole, 'scoringZone', [
         ['pass', '\u2713', 'Scoring Zone passed'],
         ['fail', '\u2717', 'Scoring Zone failed', true]
       ])
@@ -145,7 +145,7 @@ export function renderHole() {
     panel(
       'Convert',
       'hole out in 3 from 100',
-      choiceRow(hole, 'convert', [
+      choiceRow(i, hole, 'convert', [
         ['pass', '\u2713', 'Convert passed'],
         ['fail', '\u2717', 'Convert failed', true]
       ])

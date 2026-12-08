@@ -8,7 +8,10 @@ const NOW = 1767355200000;
 
 test('empty storage gives a fresh round and default settings', () => {
   const store = createStore(memoryStorage(), () => NOW);
-  assert.deepEqual(store.loadData(), newData(NOW));
+  const d = store.loadData();
+  assert.equal(d.rounds.length, 1);
+  assert.equal(d.rounds[0].date, newData(NOW).rounds[0].date);
+  assert.equal(d.currentRoundId, d.rounds[0].id);
   assert.deepEqual(store.loadSettings(), defaultSettings());
 });
 
@@ -31,7 +34,7 @@ test('unreadable data is kept aside, not overwritten', () => {
   for (const raw of ['{not json', JSON.stringify({ version: 99 })]) {
     const storage = memoryStorage({ [KEYS.data]: raw });
     const store = createStore(storage, () => NOW);
-    assert.deepEqual(store.loadData(), newData(NOW));
+    assert.equal(store.loadData().rounds[0].holes.length, 18);
     assert.equal(storage.getItem(`${KEYS.data}:unreadable:${NOW}`), raw);
   }
 });

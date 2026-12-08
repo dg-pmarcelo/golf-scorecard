@@ -1,8 +1,8 @@
 // Entry point: wires the screens together and starts the app.
-import { state } from './state.js';
+import { state, onChange } from './state.js';
 import { applyTheme } from './ui/theme.js';
 import { keepScreenAwake } from './ui/effects.js';
-import { startRouter, onNavigate } from './ui/router.js';
+import { startRouter, onNavigate, refresh } from './ui/router.js';
 import { renderHole, cancelAutoAdvance } from './ui/views/hole.js';
 import { renderCard } from './ui/views/card.js';
 import { renderHistory, bindHistoryActions } from './ui/views/history.js';
@@ -11,6 +11,11 @@ import { renderSettings } from './ui/views/settings.js';
 const SCREENS = { hole: renderHole, card: renderCard, history: renderHistory, settings: renderSettings };
 
 applyTheme(state.settings.theme);
+// Every state change re-applies the theme and re-renders the current screen.
+onChange(() => {
+  applyTheme(state.settings.theme);
+  refresh();
+});
 keepScreenAwake();
 bindHistoryActions();
 onNavigate(cancelAutoAdvance);

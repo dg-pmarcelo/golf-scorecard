@@ -1,7 +1,7 @@
 // Card view: the full 18-hole scorecard as Front 9 / Back 9 tables plus a totals box.
 import { HOLES, ROWS, rowById, nextMark, fmtVs, scoringZoneTarget } from '../../domain/rules.js';
 import { total, summary, fairwayHoles } from '../../domain/stats.js';
-import { save, currentRound, setCurrentHole } from '../../state.js';
+import { actions, currentRound } from '../../state.js';
 import { el, button, clear } from '../dom.js';
 import { go } from '../router.js';
 
@@ -27,28 +27,23 @@ function parseCell(row, text) {
   return n === 0 && row.id !== 'putts' ? null : n;
 }
 
-function numberCell(row, hole, label) {
+function numberCell(row, h, hole, label) {
   const input = el('input', { type: 'text', inputMode: 'numeric', pattern: '[0-9]*', maxLength: 2, value: hole[row.id] ?? '', 'aria-label': label });
   input.addEventListener('input', () => {
     input.value = input.value.replace(/\D/g, '');
-    hole[row.id] = parseCell(row, input.value);
-    save();
+    // Save without re-rendering so the field keeps focus (and the iPhone keyboard stays up).
+    actions.setHoleField(h, row.id, parseCell(row, input.value), { render: false });
     refreshDerived();
   });
   return el('td', {}, [input]);
 }
 
 function markCell(row, hole, h, label) {
-  const btn = button(
-    '',
-    () => {
-      hole[row.id] = nextMark(row, hole[row.id]);
-      save();
-      paintMark(btn, row, hole);
-      refreshDerived();
-    },
-    { 'aria-label': label, 'data-row': row.id, 'data-hole': String(h) }
-  );
+  const btn = button('', () => actions.setHoleField(h, row.id, nextMark(row, hole[row.id])), {
+    'aria-label': label,
+    'data-row': row.id,
+    'data-hole': String(h)
+  });
   paintMark(btn, row, hole);
   return el('td', {}, [btn]);
 }
@@ -58,7 +53,7 @@ function buildNine(round, from, title) {
   for (let n = from; n < from + 9; n++) {
     const th = el('th', { className: 'hn', textContent: String(n + 1) });
     th.addEventListener('click', () => {
-      setCurrentHole(n);
+      actions.setCurrentHole(n, { render: false });
       go('hole');
     });
     holeNumbers.push(th);
@@ -69,7 +64,7 @@ function buildNine(round, from, title) {
     const cells = [];
     for (let h = from; h < from + 9; h++) {
       const label = row.label + ' hole ' + (h + 1);
-      cells.push(row.type === 'num' ? numberCell(row, round.holes[h], label) : markCell(row, round.holes[h], h, label));
+      cells.push(row.type === 'num' ? numberCell(row, h, round.holes[h], label) : markCell(row, round.holes[h], h, label));
     }
     return el('tr', {}, [
       el('th', { className: 'label', textContent: row.label }),
@@ -81,7 +76,7 @@ function buildNine(round, from, title) {
   return el('div', { className: 'wrap' }, [el('table', {}, [el('thead', {}, [head]), el('tbody', {}, rows)])]);
 }
 
-/** Update subtotals, Scoring Zone hints and totals in place, so typing keeps focus. */
+/** After typing in a number cell: update subtotals, Scoring Zone hints and totals in place. */
 function refreshDerived() {
   const round = currentRound();
   for (const row of ROWS) {
@@ -112,10 +107,7 @@ export function renderCard() {
   const round = currentRound();
   const name = document.querySelector('#view-card input.name');
   name.value = round.name;
-  name.oninput = () => {
-    currentRound().name = name.value;
-    save();
-  };
+  name.oninput = () => actions.setRoundName(name.value);
   const card = document.getElementById('cardBody');
   clear(card);
   card.append(
