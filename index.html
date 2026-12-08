@@ -12,19 +12,49 @@
 <title>Golf Scorecard</title>
 <style>
   :root { --green:#14532d; --light:#dcfce7; --line:#d1d5db; --bad:#b91c1c; }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin:0; font:16px/1.3 -apple-system, system-ui, sans-serif; background:#f9fafb; color:#111827;
          padding: env(safe-area-inset-top) 8px env(safe-area-inset-bottom); }
+  [hidden] { display:none !important; }
+  button { font-family:inherit; touch-action:manipulation; }
+  button:active { transform:scale(.96); }
+
   header { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:10px 0; }
-  header input[type=text] { flex:1; min-width:140px; padding:8px; font-size:16px; border:1px solid var(--line); border-radius:6px; }
+  header h1 { flex:1; margin:0; font-size:18px; color:var(--green); }
+  input.name { flex:1; min-width:140px; width:100%; padding:8px; font-size:16px; border:1px solid var(--line); border-radius:6px; }
   button.tool { padding:8px 12px; border:1px solid var(--green); background:#fff; color:var(--green); border-radius:6px; font-size:14px; }
   button.tool.primary { background:var(--green); color:#fff; }
   h2 { font-size:14px; margin:14px 0 4px; color:var(--green); }
+
+  /* hole view */
+  .bar { display:flex; align-items:center; gap:8px; padding:8px 0 6px; }
+  .bar .title { flex:1; text-align:center; font-size:22px; font-weight:700; color:var(--green); }
+  .bar button.tool { min-width:84px; }
+  .strip { margin:6px 0; padding:6px 10px; background:var(--light); border-radius:6px; font-size:13px; color:var(--green); text-align:center; }
+  .panel { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--line); }
+  .panel.dim { opacity:.4; }
+  .plabel { flex:0 0 96px; font-weight:600; font-size:14px; }
+  .plabel .sub { display:block; font-weight:400; font-size:11px; color:#6b7280; }
+  .ctl { flex:1; display:flex; gap:6px; align-items:center; }
+  .opt { flex:1; height:48px; border:1px solid var(--line); background:#fff; border-radius:8px; font-size:22px; color:#111827; padding:0; }
+  .opt.sel { background:var(--green); color:#fff; border-color:var(--green); }
+  .opt.sel.bad { background:var(--bad); border-color:var(--bad); }
+  input.other { flex:0 0 56px; width:56px; height:48px; text-align:center; font-size:18px; border:1px solid var(--line); border-radius:8px; }
+  .step { flex:0 0 60px; }
+  .val { flex:1; text-align:center; font-size:28px; font-weight:700; }
+  .val small { display:block; font-size:12px; font-weight:600; color:#6b7280; }
+  .holenav { position:sticky; bottom:0; display:flex; gap:10px; padding:10px 0; background:#f9fafb; }
+  .holenav button { flex:1; height:56px; font-size:28px; border:0; border-radius:10px; background:var(--green); color:#fff; }
+  .holenav button:disabled { opacity:.3; }
+  label.auto { display:flex; gap:8px; align-items:center; font-size:13px; color:#374151; padding:8px 0; }
+
+  /* card view */
   .wrap { overflow-x:auto; }
   table { border-collapse:collapse; width:100%; background:#fff; table-layout:fixed; }
   th, td { border:1px solid var(--line); padding:0; text-align:center; height:40px; }
   th.label { width:84px; text-align:left; padding:0 6px; font-size:12px; background:var(--light); position:sticky; left:0; }
   thead th { background:var(--green); color:#fff; font-size:13px; }
+  thead th.hn { cursor:pointer; }
   td.sum { background:#f3f4f6; font-weight:600; font-size:14px; width:46px; }
   td input { width:100%; height:100%; border:0; text-align:center; font-size:16px; background:transparent; padding:0; border-radius:0; }
   td input:focus { outline:2px solid var(--green); outline-offset:-2px; background:#fffbe6; }
@@ -34,25 +64,46 @@
   td button.mark .hint { color:#9ca3af; font-size:12px; font-weight:400; }
   .totals { margin:14px 0; padding:10px; background:#fff; border:1px solid var(--line); border-radius:6px; font-size:14px; display:grid; grid-template-columns:repeat(2,1fr); gap:4px 12px; }
   .totals b { float:right; }
+
+  /* history view */
+  .stats { margin:6px 0 12px; padding:10px; background:#fff; border:1px solid var(--line); border-radius:6px; font-size:14px; }
+  .stats .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:4px 12px; }
+  .stats b { float:right; }
+  .stats svg { width:100%; height:70px; margin-top:8px; }
+  .stats .note { color:#6b7280; font-size:12px; margin-top:6px; }
   ul.history { list-style:none; padding:0; margin:0 0 24px; }
-  ul.history li { display:flex; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; }
-  ul.history li span { flex:1; }
+  ul.history li { display:flex; gap:8px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  ul.history li .info { flex:1; }
+  ul.history li .info small { display:block; color:#6b7280; font-size:12px; margin-top:2px; }
 </style>
 </head>
 <body>
-<header>
-  <input type="text" id="roundName" placeholder="Course / round name" aria-label="Round name">
-  <button class="tool primary" id="newRound">New round</button>
-  <button class="tool" id="export">Export</button>
-  <button class="tool" id="import">Import</button>
-  <input type="file" id="importFile" accept="application/json" hidden>
-</header>
 
-<div id="card"></div>
-<div class="totals" id="totals"></div>
+<section id="view-hole" hidden></section>
 
-<h2>History</h2>
-<ul class="history" id="history"></ul>
+<section id="view-card" hidden>
+  <header>
+    <button class="tool" data-go="hole">&lsaquo; Hole</button>
+    <h1>Scorecard</h1>
+    <button class="tool" data-go="history">History</button>
+    <input type="text" class="name" placeholder="Course / round name" aria-label="Round name">
+  </header>
+  <div id="card"></div>
+  <div class="totals" id="totals"></div>
+</section>
+
+<section id="view-history" hidden>
+  <header>
+    <button class="tool" data-go="hole">&lsaquo; Hole</button>
+    <h1>History</h1>
+    <button class="tool primary" id="newRound">New round</button>
+    <button class="tool" id="export">Export</button>
+    <button class="tool" id="import">Import</button>
+    <input type="file" id="importFile" accept="application/json" hidden>
+  </header>
+  <div class="stats" id="stats"></div>
+  <ul class="history" id="history"></ul>
+</section>
 
 <script src="app.js"></script>
 </body>

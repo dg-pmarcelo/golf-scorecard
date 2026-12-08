@@ -20,25 +20,50 @@
   function emptyRound() {
     var holes = [];
     for (var i = 0; i < 18; i++) holes.push({ par: '', fw: '', g1: '', g2: '', putts: '', score: '' });
-    return { id: String(Date.now()), name: '', date: new Date().toISOString().slice(0, 10), holes: holes };
+    return { id: String(Date.now()), name: '', date: new Date().toISOString().slice(0, 10), holes: holes, hole: 0 };
+  }
+
+  function valid(s) {
+    return !!(s && Array.isArray(s.rounds) && s.rounds.length && s.rounds.every(function (r) {
+      return r && Array.isArray(r.holes) && r.holes.length === 18 && r.holes.every(function (h) { return h && typeof h === 'object'; });
+    }));
+  }
+
+  function normalize(s) {
+    s.settings = s.settings || { autoAdvance: false };
+    s.rounds.forEach(function (r) {
+      r.id = String(r.id);
+      r.name = r.name || '';
+      r.hole = Math.min(17, Math.max(0, parseInt(r.hole, 10) || 0));
+      r.holes.forEach(function (h) {
+        ROWS.forEach(function (row) { if (h[row.id] == null) h[row.id] = ''; });
+      });
+    });
+    if (!s.rounds.some(function (r) { return r.id === String(s.currentId); })) s.currentId = s.rounds[s.rounds.length - 1].id;
+    s.currentId = String(s.currentId);
+    return s;
   }
 
   function load() {
     try {
       var s = JSON.parse(localStorage.getItem(KEY));
-      if (s && s.rounds && s.rounds.length) return s;
+      if (valid(s)) return normalize(s);
     } catch (e) { /* fall through to fresh state */ }
     var r = emptyRound();
-    return { rounds: [r], currentId: r.id };
+    return normalize({ rounds: [r], currentId: r.id });
   }
 
   var state = load();
+  var view = 'hole';
+  var autoTimer = null;
+
   function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
   function current() {
     return state.rounds.filter(function (r) { return r.id === state.currentId; })[0] || state.rounds[0];
   }
 
   function num(v) { var n = parseInt(v, 10); return isNaN(n) ? 0 : n; }
+  function fmtVs(n) { return n === 0 ? 'E' : (n > 0 ? '+' + n : String(n)); }
 
   function total(round, row, from, to) {
     var t = 0;
@@ -52,21 +77,212 @@
     return t;
   }
 
+  // Stats over holes that have a score entered.
+  function summary(round) {
+    var s = { played: 0, score: 0, putts: 0, vs: 0, vsHoles: 0, fw: 0, fwElig: 0, g1: 0, g2: 0 };
+    round.holes.forEach(function (h) {
+      var sc = num(h.score), par = num(h.par);
+      s.putts += num(h.putts);
+      if (h.g1 === 'ok') s.g1++;
+      if (h.g2 === 'ok') s.g2++;
+      if (par > 3 && h.fw === 'ok') s.fw++;
+      if (sc > 0) {
+        s.played++;
+        s.score += sc;
+        if (par > 0) { s.vs += sc - par; s.vsHoles++; }
+        if (par > 3) s.fwElig++;
+      }
+    });
+    return s;
+  }
+
   // Shots allowed to reach the 100-yard mark: par 5 -> 3, par 4 -> 2, par 3 -> 1.
   function g1Target(par) { var p = num(par); return p >= 3 ? p - 2 : ''; }
 
   function el(tag, attrs, children) {
     var e = document.createElement(tag);
-    Object.keys(attrs || {}).forEach(function (k) { e[k] = attrs[k]; });
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k.indexOf('aria-') === 0 || k.indexOf('data-') === 0) e.setAttribute(k, attrs[k]);
+      else e[k] = attrs[k];
+    });
     (children || []).forEach(function (c) { e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
     return e;
   }
 
+  // ---------- feedback: haptics and screen wake lock ----------
+  function buzz() { if (navigator.vibrate) navigator.vibrate(10); }
+
+  var wakeLock = null, wakePending = false;
+  function wake() {
+    if (!navigator.wakeLock || wakeLock || wakePending) return;
+    wakePending = true;
+    navigator.wakeLock.request('screen').then(function (l) {
+      wakeLock = l;
+      l.addEventListener('release', function () { wakeLock = null; });
+    }).catch(function () { /* not allowed; ignore */ }).then(function () { wakePending = false; });
+  }
+  document.addEventListener('pointerdown', wake);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') wake(); });
+
+  // ---------- navigation ----------
+  function go(v) {
+    clearTimeout(autoTimer);
+    if (location.hash === '#' + v) route(); else location.hash = '#' + v;
+  }
+  function route() {
+    var h = location.hash.replace('#', '');
+    view = (h === 'card' || h === 'history') ? h : 'hole';
+    render();
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) {
+    b.addEventListener('click', function () { go(b.getAttribute('data-go')); });
+  });
+
+  function setHole(i) {
+    clearTimeout(autoTimer);
+    current().hole = Math.min(17, Math.max(0, i));
+    save();
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- hole view ----------
+  function choiceRow(hole, id, options, onChange) {
+    var ctl = el('div', { className: 'ctl' });
+    options.forEach(function (o) {
+      var sel = hole[id] === o[0];
+      var b = el('button', { type: 'button', className: 'opt' + (sel ? ' sel' : '') + (sel && o[2] ? ' bad' : ''), textContent: o[1] });
+      b.setAttribute('aria-label', o[3]);
+      b.setAttribute('aria-pressed', String(sel));
+      b.addEventListener('click', function () {
+        buzz();
+        hole[id] = sel ? '' : o[0];
+        save();
+        if (onChange) onChange(); else renderHole();
+      });
+      ctl.appendChild(b);
+    });
+    return ctl;
+  }
+
+  function stepper(round, hole, id, min) {
+    var shown = hole[id] === '' ? '\u2013' : hole[id];
+    var par = num(hole.par);
+    function bump(delta) {
+      buzz();
+      clearTimeout(autoTimer);
+      if (hole[id] === '') {
+        if (delta > 0) hole[id] = String(id === 'score' && par > 0 ? par : Math.max(1, min));
+        else if (min === 0) hole[id] = '0';
+        else return;
+      } else {
+        var n = num(hole[id]) + delta;
+        hole[id] = n < min ? '' : String(n);
+      }
+      save();
+      renderHole();
+      if (id === 'score' && state.settings.autoAdvance && hole.score !== '' && round.hole < 17) {
+        var at = round.hole;
+        autoTimer = setTimeout(function () { if (view === 'hole' && round.hole === at) setHole(at + 1); }, 1800);
+      }
+    }
+    var minus = el('button', { type: 'button', className: 'opt step', textContent: '\u2212' });
+    minus.setAttribute('aria-label', 'Decrease ' + id);
+    minus.addEventListener('click', function () { bump(-1); });
+    var plus = el('button', { type: 'button', className: 'opt step', textContent: '+' });
+    plus.setAttribute('aria-label', 'Increase ' + id);
+    plus.addEventListener('click', function () { bump(1); });
+    var val = el('div', { className: 'val', textContent: shown });
+    if (id === 'score' && par > 0 && hole.score !== '') val.appendChild(el('small', { textContent: fmtVs(num(hole.score) - par) }));
+    return el('div', { className: 'ctl' }, [minus, val, plus]);
+  }
+
+  function panel(label, sub, ctl, dim) {
+    var l = el('div', { className: 'plabel', textContent: label });
+    if (sub) l.appendChild(el('span', { className: 'sub', textContent: sub }));
+    return el('div', { className: 'panel' + (dim ? ' dim' : '') }, [l, ctl]);
+  }
+
+  function bindName(input) {
+    input.value = current().name;
+    input.oninput = function () { current().name = input.value; save(); };
+  }
+
+  function renderHole() {
+    var round = current();
+    var i = round.hole;
+    var hole = round.holes[i];
+    var root = document.getElementById('view-hole');
+    root.innerHTML = '';
+
+    var cardBtn = el('button', { type: 'button', className: 'tool', textContent: '\u2039 Card' });
+    cardBtn.addEventListener('click', function () { go('card'); });
+    var histBtn = el('button', { type: 'button', className: 'tool', textContent: 'History' });
+    histBtn.addEventListener('click', function () { go('history'); });
+    root.appendChild(el('div', { className: 'bar' }, [cardBtn, el('div', { className: 'title', textContent: 'Hole ' + (i + 1) }), histBtn]));
+
+    var name = el('input', { type: 'text', className: 'name', placeholder: 'Course / round name' });
+    name.setAttribute('aria-label', 'Round name');
+    bindName(name);
+    root.appendChild(name);
+
+    var s = summary(round);
+    var stripText = s.played
+      ? 'Through ' + s.played + ': Score ' + s.score + (s.vsHoles ? ' (' + fmtVs(s.vs) + ')' : '') + ' \u00b7 Putts ' + s.putts
+      : 'No scores yet';
+    root.appendChild(el('div', { className: 'strip', textContent: stripText }));
+
+    // Par: quick 3/4/5 plus a free-form box for other values.
+    var parCtl = choiceRow(hole, 'par', [['3', '3', false, 'Par 3'], ['4', '4', false, 'Par 4'], ['5', '5', false, 'Par 5']]);
+    var other = el('input', { type: 'text', inputMode: 'numeric', pattern: '[0-9]*', maxLength: 2, className: 'other', placeholder: '#', value: ['3', '4', '5'].indexOf(hole.par) === -1 ? hole.par : '' });
+    other.setAttribute('aria-label', 'Other par');
+    other.addEventListener('input', function () { other.value = other.value.replace(/\D/g, ''); hole.par = other.value; save(); });
+    other.addEventListener('change', renderHole);
+    parCtl.appendChild(other);
+    root.appendChild(panel('Par', '', parCtl));
+
+    root.appendChild(panel('Fairway hit', 'arrow = missed that way',
+      choiceRow(hole, 'fw', [['ok', '\u2713', false, 'Fairway hit'], ['left', '\u2190', true, 'Missed left'], ['right', '\u2192', true, 'Missed right'], ['down', '\u2193', true, 'Missed short']]),
+      num(hole.par) === 3));
+
+    var t = g1Target(hole.par);
+    root.appendChild(panel('100-yd game', t === '' ? 'set par for target' : 'reach 100 in ' + t,
+      choiceRow(hole, 'g1', [['ok', '\u2713', false, '100-yd game passed'], ['no', '\u2717', true, '100-yd game failed']])));
+
+    root.appendChild(panel('3-shot game', 'hole out in 3 from 100',
+      choiceRow(hole, 'g2', [['ok', '\u2713', false, '3-shot game passed'], ['no', '\u2717', true, '3-shot game failed']])));
+
+    root.appendChild(panel('Putts', '', stepper(round, hole, 'putts', 0)));
+    root.appendChild(panel('Score', '', stepper(round, hole, 'score', 1)));
+
+    var auto = el('input', { type: 'checkbox', checked: !!state.settings.autoAdvance });
+    auto.addEventListener('change', function () { state.settings.autoAdvance = auto.checked; save(); });
+    root.appendChild(el('label', { className: 'auto' }, [auto, 'Auto-advance after entering a score']));
+
+    var prev = el('button', { type: 'button', textContent: '\u2190', disabled: i === 0 });
+    prev.setAttribute('aria-label', 'Previous hole');
+    prev.addEventListener('click', function () { buzz(); setHole(i - 1); });
+    var next = el('button', { type: 'button', textContent: i === 17 ? 'Finish' : '\u2192' });
+    next.setAttribute('aria-label', i === 17 ? 'Finish round' : 'Next hole');
+    next.style.fontSize = i === 17 ? '20px' : '';
+    next.addEventListener('click', function () { buzz(); if (i === 17) go('card'); else setHole(i + 1); });
+    root.appendChild(el('div', { className: 'holenav' }, [prev, next]));
+  }
+
+  // ---------- card view ----------
   function buildNine(round, from, title) {
     var wrap = el('div', { className: 'wrap' });
     var table = el('table');
     var head = el('tr', {}, [el('th', { className: 'label' })]);
-    for (var i = from; i < from + 9; i++) head.appendChild(el('th', { textContent: String(i + 1) }));
+    for (var i = from; i < from + 9; i++) {
+      (function (n) {
+        var th = el('th', { className: 'hn', textContent: String(n + 1) });
+        th.addEventListener('click', function () { current().hole = n; save(); go('hole'); });
+        head.appendChild(th);
+      })(i);
+    }
     head.appendChild(el('th', { textContent: title }));
     table.appendChild(el('thead', {}, [head]));
 
@@ -141,12 +357,13 @@
 
   function renderTotals() {
     var round = current();
+    var s = summary(round);
     var box = document.getElementById('totals');
     box.innerHTML = '';
     var fwHoles = round.holes.filter(function (h) { return num(h.par) > 3; }).length;
     var rows = [
       ['Par', total(round, ROWS[0], 0, 18)],
-      ['Score', total(round, ROWS[5], 0, 18)],
+      ['Score', total(round, ROWS[5], 0, 18) + (s.vsHoles ? ' (' + fmtVs(s.vs) + ')' : '')],
       ['Fairways', total(round, ROWS[1], 0, 18) + (fwHoles ? ' / ' + fwHoles : '')],
       ['Putts', total(round, ROWS[4], 0, 18)],
       ['100-yd game', total(round, ROWS[2], 0, 18) + ' / 18'],
@@ -157,17 +374,86 @@
     });
   }
 
+  function renderCard() {
+    var round = current();
+    var section = document.getElementById('view-card');
+    bindName(section.querySelector('input.name'));
+    var card = document.getElementById('card');
+    card.innerHTML = '';
+    card.appendChild(el('h2', { textContent: 'Front 9' }));
+    card.appendChild(buildNine(round, 0, 'Out'));
+    card.appendChild(el('h2', { textContent: 'Back 9' }));
+    card.appendChild(buildNine(round, 9, 'In'));
+    renderTotals();
+  }
+
+  // ---------- history view ----------
+  function round1(n) { return String(Math.round(n * 10) / 10); }
+  function pct(a, b) { return b ? Math.round(100 * a / b) + '%' : '\u2013'; }
+
+  function renderStats() {
+    var box = document.getElementById('stats');
+    box.innerHTML = '';
+    var done = state.rounds.map(function (r) { return summary(r); }).filter(function (s) { return s.played === 18; });
+    if (!done.length) {
+      box.appendChild(el('div', { className: 'note', textContent: 'Stats appear once a round has all 18 scores.' }));
+      return;
+    }
+    var n = done.length;
+    var sum = function (k) { return done.reduce(function (a, s) { return a + s[k]; }, 0); };
+    var vsRounds = done.filter(function (s) { return s.vsHoles === 18; });
+    var cells = [
+      ['Rounds', n],
+      ['Avg score', round1(sum('score') / n) + (vsRounds.length ? ' (' + fmtVs(Math.round(vsRounds.reduce(function (a, s) { return a + s.vs; }, 0) / vsRounds.length * 10) / 10) + ')' : '')],
+      ['Avg putts', round1(sum('putts') / n)],
+      ['Fairways', pct(sum('fw'), sum('fwElig'))],
+      ['100-yd game', pct(sum('g1'), 18 * n)],
+      ['3-shot game', pct(sum('g2'), 18 * n)]
+    ];
+    var grid = el('div', { className: 'grid' });
+    cells.forEach(function (c) { grid.appendChild(el('div', {}, [c[0], el('b', { textContent: String(c[1]) })])); });
+    box.appendChild(grid);
+
+    if (n >= 2) {
+      var scores = done.map(function (s) { return s.score; });
+      var lo = Math.min.apply(null, scores), hi = Math.max.apply(null, scores);
+      var span = hi - lo || 1;
+      var NS = 'http://www.w3.org/2000/svg';
+      var svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 300 70');
+      svg.setAttribute('role', 'img');
+      svg.setAttribute('aria-label', 'Score per completed round, oldest to newest');
+      var pts = scores.map(function (v, i) { return [10 + i * (280 / (n - 1)), 10 + (hi - v) * (50 / span)]; });
+      var line = document.createElementNS(NS, 'polyline');
+      line.setAttribute('points', pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' '));
+      line.setAttribute('fill', 'none'); line.setAttribute('stroke', '#14532d'); line.setAttribute('stroke-width', '2');
+      svg.appendChild(line);
+      pts.forEach(function (p) {
+        var c = document.createElementNS(NS, 'circle');
+        c.setAttribute('cx', p[0]); c.setAttribute('cy', p[1]); c.setAttribute('r', '3'); c.setAttribute('fill', '#14532d');
+        svg.appendChild(c);
+      });
+      box.appendChild(svg);
+      box.appendChild(el('div', { className: 'note', textContent: 'Score per completed round (best ' + lo + ', worst ' + hi + ').' }));
+    }
+  }
+
   function renderHistory() {
+    renderStats();
     var ul = document.getElementById('history');
     ul.innerHTML = '';
     state.rounds.slice().reverse().forEach(function (r) {
-      var score = total(r, ROWS[5], 0, 18);
-      var li = el('li', {}, [
-        el('span', { textContent: r.date + ' \u2013 ' + (r.name || 'Untitled') + (score ? ' (' + score + ')' : '') + (r.id === state.currentId ? ' \u2022 open' : '') })
+      var s = summary(r);
+      var detail = s.played
+        ? (s.played < 18 ? 'Through ' + s.played + ' \u00b7 ' : '') + 'Score ' + s.score + (s.vsHoles ? ' (' + fmtVs(s.vs) + ')' : '') +
+          ' \u00b7 Putts ' + s.putts + ' \u00b7 FW ' + s.fw + '/' + s.fwElig + ' \u00b7 100-yd ' + s.g1 + ' \u00b7 3-shot ' + s.g2
+        : 'No scores yet';
+      var info = el('div', { className: 'info' }, [
+        r.date + ' \u2013 ' + (r.name || 'Untitled') + (r.id === state.currentId ? ' \u2022 open' : ''),
+        el('small', { textContent: detail })
       ]);
-      if (r.id !== state.currentId) {
-        li.appendChild(el('button', { className: 'tool', textContent: 'Open', onclick: function () { state.currentId = r.id; save(); render(); } }));
-      }
+      var li = el('li', {}, [info]);
+      li.appendChild(el('button', { className: 'tool', textContent: r.id === state.currentId ? 'Resume' : 'Open', onclick: function () { state.currentId = r.id; save(); go('hole'); } }));
       li.appendChild(el('button', {
         className: 'tool', textContent: 'Delete', onclick: function () {
           if (!confirm('Delete this round?')) return;
@@ -182,30 +468,20 @@
   }
 
   function render() {
-    var round = current();
-    var nameInput = document.getElementById('roundName');
-    nameInput.value = round.name;
-    var card = document.getElementById('card');
-    card.innerHTML = '';
-    card.appendChild(el('h2', { textContent: 'Front 9' }));
-    card.appendChild(buildNine(round, 0, 'Out'));
-    card.appendChild(el('h2', { textContent: 'Back 9' }));
-    card.appendChild(buildNine(round, 9, 'In'));
-    renderTotals();
-    renderHistory();
+    ['hole', 'card', 'history'].forEach(function (v) {
+      document.getElementById('view-' + v).hidden = v !== view;
+    });
+    if (view === 'hole') renderHole();
+    else if (view === 'card') renderCard();
+    else renderHistory();
   }
-
-  document.getElementById('roundName').addEventListener('input', function (e) {
-    current().name = e.target.value;
-    save();
-    renderHistory();
-  });
 
   document.getElementById('newRound').addEventListener('click', function () {
     var r = emptyRound();
     state.rounds.push(r);
     state.currentId = r.id;
-    save(); render();
+    save();
+    go('hole');
   });
 
   document.getElementById('export').addEventListener('click', function () {
@@ -224,10 +500,9 @@
     reader.onload = function () {
       try {
         var data = JSON.parse(reader.result);
-        if (!data.rounds || !data.rounds.length) throw new Error('no rounds');
+        if (!valid(data)) throw new Error('bad shape');
         if (!confirm('Replace all current data with the imported file?')) return;
-        state = data;
-        if (!state.currentId) state.currentId = state.rounds[0].id;
+        state = normalize(data);
         save(); render();
       } catch (err) {
         alert('That file is not a valid scorecard export.');
@@ -237,7 +512,7 @@
     e.target.value = '';
   });
 
-  render();
+  route();
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function () { /* offline support is optional */ });
