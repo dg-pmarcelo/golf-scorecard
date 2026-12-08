@@ -78,8 +78,8 @@ New and changed modules, following the existing layout (see AGENTS.md):
   with `el()`/`button()`; course names go in as text only.
 - `index.html`: the Card screen gets a container for the panel.
 - CSP: add `connect-src 'self' https://api.opengolfapi.org`. Nothing else is allowed out.
-- `sw.js`: no change to caching rules; API responses are not cached by the service worker
-  (network-first would cache them per query URL with no limit). Courses are kept in localStorage instead.
+- `sw.js`: handles only same-origin requests, so API responses are never cached there (it used to
+  cache every GET, which would have grown with each search). Courses are kept in localStorage instead.
 
 ## Tests
 
@@ -119,7 +119,7 @@ Each step: `npm test` passes, commit, push to `main`, confirm CI is green.
 - [x] 5. Search panel UI, CSP update, attribution, and browser tests for the main flows.
 - [x] 6. Error, offline, overwrite and 9-hole flows, with browser tests.
 - [x] 7. "Copy pars from your last round here", with tests.
-- [ ] 8. Docs: README (feature + attribution), AGENTS.md layout, this plan's checkboxes.
+- [x] 8. Docs: README (feature + attribution), AGENTS.md layout, this plan's checkboxes.
 - [ ] 9. Check on the live site in Chromium and WebKit; ask the owner to try it on the iPhone.
 
 ## Open questions

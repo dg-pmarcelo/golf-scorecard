@@ -8,6 +8,15 @@ Rows: Par, Fairway hit, Scoring Zone, Convert, Shanks, Putts, Score.
 - Scoring Zone: reach the 100-yard mark in par minus 2 shots (par 5 in 3, par 4 in 2, par 3 in 1).
 - Convert: hole out in 3 shots from 100 yards.
 
+## Course lookup
+On the Card screen, **Find course** searches US courses and fills in the round name and pars.
+Courses you pick are saved on the phone and work offline; **Copy pars from your last round here**
+reuses pars from an earlier round with the same name. Manual entry always works.
+
+Course data from [OpenGolfAPI](https://opengolfapi.org) (free, no key), © OpenStreetMap
+contributors, licensed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+Only the search text is sent to OpenGolfAPI.
+
 ## Run locally
     npm start      # or: python3 -m http.server 8000, then open http://localhost:8000
 
