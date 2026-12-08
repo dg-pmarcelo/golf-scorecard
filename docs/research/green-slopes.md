@@ -33,3 +33,43 @@ HTTP Range), compute slope per cell inside the green outline, store per green on
 heatmap. Rough effort 3-6 days. Caveats: 1 m resolution, lidar may be years old, greens get rebuilt, US only,
 USGS services were flaky during testing. Add the USGS hosts to the CSP `connect-src` and keep them out of the
 service worker cache.
+
+## Step 1 test: Vista Valencia Golf Course, Santa Clarita CA (2026-12-08)
+
+Green positions from golfclubxy (OSM way 305643538): holes 10-18 only. Their pars match the
+Executive course's back nine in OpenGolfAPI. The front nine and the 9-hole Par 3 course are missing,
+and golfclubxy warns that tees are estimated (20-40 m).
+
+Elevation: USGS 1 m DEM `CA_LosAngeles_B23` (published 2025, 355 MB file, 512 x 512 internal tiles,
+UTM 11N), read with geotiff.js by HTTP Range. Slope = least-squares plane over the pixels within 8 m of
+each green center; direction is relative to the tee-to-green line.
+
+| Hole | Par | Slope | Falls toward | Roughness (cm) |
+|---|---|---|---|---|
+| 10 | 4 | 1.7% | front-left | 5.6 |
+| 11 | 3 | 4.9% | right | 4.5 |
+| 12 | 3 | 3.8% | front-right | 8.2 |
+| 13 | 3 | 4.3% | front-left | 4.6 |
+| 14 | 3 | 1.1% | front-left | 4.7 |
+| 15 | 4 | 2.9% | front | 5.3 |
+| 16 | 4 | 2.6% | front | 6.8 |
+| 17 | 3 | 1.5% | front-right | 2.8 |
+| 18 | 3 | 1.3% | right | 3.9 |
+
+Checks:
+- An independent 2016 lidar survey gives the same tilt: slopes within 0.8 points, direction within
+  1-10 degrees, center elevation within 6 cm (13 m radius run).
+- The USGS point service (EPQS) agrees with the file within 2-6 cm at 3 green centers.
+- A 13 m circle spilled off the smaller greens (hole 12 roughness 32 cm, slope 5.9%); 8 m keeps
+  roughness at 3-8 cm, which is what a smooth putting surface looks like.
+- Browser: works in Chromium (1.5 s) and WebKit (5.7 s) for 9 greens, no CORS errors, 17 requests,
+  5.3 MB (about 600 KB per green; one compressed 512 x 512 tile each).
+
+Not verified: that each golfclubxy green point is on the putting surface (the low roughness suggests
+it is), and real green shapes (no outlines available). On very flat greens (about 1%) the direction is
+unstable (hole 18 moved 22 degrees between the 13 m and 8 m runs). Short holes are sensitive to the
+estimated tee position when describing "front/back".
+
+Cost notes: geotiff.js is 540 KB (200 KB gzipped), about 7 times the app's own code (30 KB gzipped);
+it would only be loaded while downloading green data. proj4 isn't needed (UTM conversion is a short
+formula).
