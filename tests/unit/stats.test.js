@@ -52,7 +52,8 @@ test('completedStats is null until a round has all 18 scores', () => {
 });
 
 test('completedStats averages completed rounds only', () => {
-  const full = (score, extra = {}) => round(Array.from({ length: 18 }, () => hole({ par: 4, score, putts: 2, ...extra })));
+  const full = (score, extra = {}) =>
+    round(Array.from({ length: 18 }, () => hole({ par: 4, score, putts: 2, ...extra })));
   const a = full(4, { fairway: 'hit', scoringZone: 'pass' });
   const b = full(5, { fairway: 'left', convert: 'pass' });
   const partial = round([hole({ par: 4, score: 3 })]);

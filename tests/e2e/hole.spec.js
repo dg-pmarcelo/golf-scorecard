@@ -25,7 +25,11 @@ test('par buttons select one value and tap again to clear', async ({ page }) => 
 test('Scoring Zone hint follows par', async ({ page }) => {
   const hole = view(page, 'hole');
   await expect(hole).toContainText('set par for target');
-  for (const [par, target] of [[5, 3], [4, 2], [3, 1]]) {
+  for (const [par, target] of [
+    [5, 3],
+    [4, 2],
+    [3, 1]
+  ]) {
     await btn(page, `Par ${par}`).click();
     await expect(hole).toContainText(`reach 100 in ${target}`);
   }

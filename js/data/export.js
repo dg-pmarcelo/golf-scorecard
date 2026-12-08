@@ -11,7 +11,18 @@ export function csvField(v) {
   return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 
-export const CSV_HEADER = ['date', 'round', 'hole', 'par', 'fairway', 'scoring_zone', 'convert', 'putts', 'score', 'vs_par'];
+export const CSV_HEADER = [
+  'date',
+  'round',
+  'hole',
+  'par',
+  'fairway',
+  'scoring_zone',
+  'convert',
+  'putts',
+  'score',
+  'vs_par'
+];
 
 /**
  * One row per hole per round, in the order given. CRLF line endings, trailing newline.
@@ -22,7 +33,11 @@ export function toCsv(rounds) {
   for (const r of rounds) {
     r.holes.forEach((h, i) => {
       const fairway = h.par !== null && !hasFairway(h.par) ? null : h.fairway;
-      lines.push([r.date, r.name, i + 1, h.par, fairway, h.scoringZone, h.convert, h.putts, h.score, vsPar(h)].map(csvField).join(','));
+      lines.push(
+        [r.date, r.name, i + 1, h.par, fairway, h.scoringZone, h.convert, h.putts, h.score, vsPar(h)]
+          .map(csvField)
+          .join(',')
+      );
     });
   }
   return lines.join('\r\n') + '\r\n';

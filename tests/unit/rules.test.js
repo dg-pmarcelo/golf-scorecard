@@ -1,6 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { num, fmtVs, hasFairway, showsFairwayRow, scoringZoneTarget, vsPar, rowById, nextMark, ROWS } from '../../js/domain/rules.js';
+import {
+  num,
+  fmtVs,
+  hasFairway,
+  showsFairwayRow,
+  scoringZoneTarget,
+  vsPar,
+  rowById,
+  nextMark,
+  ROWS
+} from '../../js/domain/rules.js';
 
 test('num reads stored integers and treats null as 0', () => {
   assert.equal(num(4), 4);
@@ -55,6 +65,9 @@ test('mark cells cycle and wrap back to blank', () => {
 });
 
 test('rows are in scorecard order', () => {
-  assert.deepEqual(ROWS.map((r) => r.id), ['par', 'fairway', 'scoringZone', 'convert', 'putts', 'score']);
+  assert.deepEqual(
+    ROWS.map((r) => r.id),
+    ['par', 'fairway', 'scoringZone', 'convert', 'putts', 'score']
+  );
   assert.equal(rowById('scoringZone').label, 'Scoring Zone');
 });

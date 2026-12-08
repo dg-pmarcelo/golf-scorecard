@@ -1,64 +1,63 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14532d" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b1210" media="(prefers-color-scheme: dark)">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Scorecard">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Golf Scorecard</title>
-<link rel="stylesheet" href="css/styles.css">
-</head>
-<body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#14532d" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1210" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Scorecard" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <title>Golf Scorecard</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <section id="view-hole" hidden></section>
 
-<section id="view-hole" hidden></section>
+    <section id="view-card" hidden>
+      <header>
+        <button class="tool" data-go="hole">&lsaquo; Hole</button>
+        <h1>Scorecard</h1>
+      </header>
+      <div class="navrow">
+        <button class="tool" data-go="history">History</button>
+        <button class="tool" data-go="settings">Settings</button>
+      </div>
+      <input type="text" class="name" placeholder="Course / round name" aria-label="Round name" />
+      <div id="cardBody"></div>
+      <div class="totals" id="totals"></div>
+    </section>
 
-<section id="view-card" hidden>
-  <header>
-    <button class="tool" data-go="hole">&lsaquo; Hole</button>
-    <h1>Scorecard</h1>
-  </header>
-  <div class="navrow">
-    <button class="tool" data-go="history">History</button>
-    <button class="tool" data-go="settings">Settings</button>
-  </div>
-  <input type="text" class="name" placeholder="Course / round name" aria-label="Round name">
-  <div id="cardBody"></div>
-  <div class="totals" id="totals"></div>
-</section>
+    <section id="view-settings" hidden>
+      <header>
+        <button class="tool" data-go="card">&lsaquo; Card</button>
+        <h1>Settings</h1>
+      </header>
+      <div id="settingsBody"></div>
+    </section>
 
-<section id="view-settings" hidden>
-  <header>
-    <button class="tool" data-go="card">&lsaquo; Card</button>
-    <h1>Settings</h1>
-  </header>
-  <div id="settingsBody"></div>
-</section>
+    <section id="view-history" hidden>
+      <header>
+        <button class="tool" data-go="hole">&lsaquo; Hole</button>
+        <h1>History</h1>
+        <button class="tool primary" id="newRound">New round</button>
+        <button class="tool" id="export">Export</button>
+        <button class="tool" id="import">Import</button>
+        <input type="file" id="importFile" accept="application/json" hidden />
+      </header>
+      <div class="exportmenu" id="exportMenu" hidden>
+        <span>Export as</span>
+        <button class="tool primary" id="exportCsv">CSV</button>
+        <button class="tool" id="exportJson">JSON (backup)</button>
+        <button class="tool" id="exportCancel">Cancel</button>
+        <small>CSV opens in Numbers, Excel or Sheets. Use JSON to back up and Import later.</small>
+      </div>
+      <div class="stats" id="stats"></div>
+      <ul class="history" id="historyList"></ul>
+    </section>
 
-<section id="view-history" hidden>
-  <header>
-    <button class="tool" data-go="hole">&lsaquo; Hole</button>
-    <h1>History</h1>
-    <button class="tool primary" id="newRound">New round</button>
-    <button class="tool" id="export">Export</button>
-    <button class="tool" id="import">Import</button>
-    <input type="file" id="importFile" accept="application/json" hidden>
-  </header>
-  <div class="exportmenu" id="exportMenu" hidden>
-    <span>Export as</span>
-    <button class="tool primary" id="exportCsv">CSV</button>
-    <button class="tool" id="exportJson">JSON (backup)</button>
-    <button class="tool" id="exportCancel">Cancel</button>
-    <small>CSV opens in Numbers, Excel or Sheets. Use JSON to back up and Import later.</small>
-  </div>
-  <div class="stats" id="stats"></div>
-  <ul class="history" id="historyList"></ul>
-</section>
-
-<script type="module" src="js/main.js"></script>
-</body>
+    <script type="module" src="js/main.js"></script>
+  </body>
 </html>

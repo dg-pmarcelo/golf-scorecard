@@ -2,7 +2,7 @@
 import { HOLES, ROWS, rowById, nextMark, fmtVs, scoringZoneTarget } from '../../domain/rules.js';
 import { total, summary, fairwayHoles } from '../../domain/stats.js';
 import { actions, currentRound } from '../../state.js';
-import { el, button, clear } from '../dom.js';
+import { el, button, clear, byId, one } from '../dom.js';
 import { go } from '../router.js';
 
 // How each mark shows. Fairway misses are arrows for the side missed (short = down).
@@ -28,7 +28,14 @@ function parseCell(row, text) {
 }
 
 function numberCell(row, h, hole, label) {
-  const input = el('input', { type: 'text', inputMode: 'numeric', pattern: '[0-9]*', maxLength: 2, value: hole[row.id] ?? '', 'aria-label': label });
+  const input = el('input', {
+    type: 'text',
+    inputMode: 'numeric',
+    pattern: '[0-9]*',
+    maxLength: 2,
+    value: hole[row.id] ?? '',
+    'aria-label': label
+  });
   input.addEventListener('input', () => {
     input.value = input.value.replace(/\D/g, '');
     // Save without re-rendering so the field keeps focus (and the iPhone keyboard stays up).
@@ -64,7 +71,9 @@ function buildNine(round, from, title) {
     const cells = [];
     for (let h = from; h < from + 9; h++) {
       const label = row.label + ' hole ' + (h + 1);
-      cells.push(row.type === 'num' ? numberCell(row, h, round.holes[h], label) : markCell(row, round.holes[h], h, label));
+      cells.push(
+        row.type === 'num' ? numberCell(row, h, round.holes[h], label) : markCell(row, round.holes[h], h, label)
+      );
     }
     return el('tr', {}, [
       el('th', { className: 'label', textContent: row.label }),
@@ -80,10 +89,12 @@ function buildNine(round, from, title) {
 function refreshDerived() {
   const round = currentRound();
   for (const row of ROWS) {
-    for (const from of [0, 9]) document.getElementById(sumId(row, from)).textContent = String(total(round, row, from, from + 9));
+    for (const from of [0, 9]) byId(sumId(row, from)).textContent = String(total(round, row, from, from + 9));
   }
   const sz = rowById('scoringZone');
-  for (const btn of document.querySelectorAll('button.mark[data-row="scoringZone"]')) paintMark(btn, sz, round.holes[Number(btn.dataset.hole)]);
+  for (const btn of document.querySelectorAll('#cardBody button.mark[data-row="scoringZone"]')) {
+    if (btn instanceof HTMLButtonElement) paintMark(btn, sz, round.holes[Number(btn.dataset.hole)]);
+  }
   renderTotals(round);
 }
 
@@ -91,6 +102,7 @@ function renderTotals(round) {
   const s = summary(round);
   const fw = fairwayHoles(round);
   const t = (id) => total(round, rowById(id));
+  /** @type {Array<[string, string | number]>} */
   const rows = [
     ['Par', t('par')],
     ['Score', t('score') + (s.vsHoles ? ' (' + fmtVs(s.vs) + ')' : '')],
@@ -99,16 +111,16 @@ function renderTotals(round) {
     ['Scoring Zone', t('scoringZone') + ' / ' + HOLES],
     ['Convert', t('convert') + ' / ' + HOLES]
   ];
-  const box = document.getElementById('totals');
+  const box = byId('totals');
   box.replaceChildren(...rows.map(([label, value]) => el('div', {}, [label, el('b', { textContent: String(value) })])));
 }
 
 export function renderCard() {
   const round = currentRound();
-  const name = document.querySelector('#view-card input.name');
+  const name = one('#view-card input.name', HTMLInputElement);
   name.value = round.name;
   name.oninput = () => actions.setRoundName(name.value);
-  const card = document.getElementById('cardBody');
+  const card = byId('cardBody');
   clear(card);
   card.append(
     el('h2', { textContent: 'Front 9' }),

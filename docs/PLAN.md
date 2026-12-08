@@ -53,8 +53,9 @@ Status legend: [ ] todo, [x] done.
       re-render (`js/app-state.js`, unit tested). Card number cells save with `{ render: false }`
       and update totals in place, so the iPhone keyboard stays up while typing.
 - [x] Random round ids (two rounds made in the same millisecond used to collide).
-- [ ] ESLint + Prettier, `.editorconfig`, run in CI and the pre-commit hook.
-- [ ] Type checking with JSDoc + `// @ts-check`, checked by `tsc --noEmit` in CI (no build step).
+- [x] ESLint + Prettier, `.editorconfig`, run in CI and the pre-commit hook.
+- [x] Type checking from JSDoc (`tsconfig.json`, `checkJs`, strict null checks), run by `npm test`.
+      Data types are defined once in `js/data/schema.js`.
 - [ ] Content-Security-Policy `<meta>` allowing only same-origin scripts and styles.
 - [ ] Deploy Pages from GitHub Actions only after tests pass, stamping `CACHE` with the
       commit SHA and generating the precache list, so neither is a manual step.

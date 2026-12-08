@@ -2,17 +2,18 @@
 import { HOLES, fmtVs, showsFairwayRow, scoringZoneTarget, vsPar } from '../../domain/rules.js';
 import { summary } from '../../domain/stats.js';
 import { state, actions, currentRound } from '../../state.js';
-import { el, button, clear } from '../dom.js';
+import { el, button, clear, byId } from '../dom.js';
 import { buzz, celebrate } from '../effects.js';
 import { go, currentView } from '../router.js';
 
-const root = () => document.getElementById('view-hole');
+const root = () => byId('view-hole');
 
 // After the last score tap: wait, celebrate (if earned), then auto-advance.
 const SETTLE_MS = 1200;
 const ADVANCE_AFTER_EFFECT_MS = 1900;
 const ADVANCE_MS = 600;
-let autoTimer = null;
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let autoTimer;
 
 export const cancelAutoAdvance = () => clearTimeout(autoTimer);
 
@@ -47,7 +48,11 @@ function choiceRow(index, hole, field, options) {
           buzz();
           actions.setHoleField(index, field, sel ? null : value);
         },
-        { className: 'opt' + (sel ? ' sel' : '') + (sel && bad ? ' bad' : ''), 'aria-label': label, 'aria-pressed': String(sel) }
+        {
+          className: 'opt' + (sel ? ' sel' : '') + (sel && bad ? ' bad' : ''),
+          'aria-label': label,
+          'aria-pressed': String(sel)
+        }
       );
     })
   );
@@ -92,7 +97,15 @@ function panel(label, sub, ctl) {
 function stripText(round) {
   const s = summary(round);
   if (!s.played) return 'No scores yet';
-  return 'Through ' + s.played + ': Score ' + s.score + (s.vsHoles ? ' (' + fmtVs(s.vs) + ')' : '') + ' \u00b7 Putts ' + s.putts;
+  return (
+    'Through ' +
+    s.played +
+    ': Score ' +
+    s.score +
+    (s.vsHoles ? ' (' + fmtVs(s.vs) + ')' : '') +
+    ' \u00b7 Putts ' +
+    s.putts
+  );
 }
 
 export function renderHole() {
@@ -113,7 +126,18 @@ export function renderHole() {
   );
   view.appendChild(el('div', { className: 'strip', textContent: stripText(round) }));
 
-  view.appendChild(panel('Par', '', choiceRow(i, hole, 'par', [3, 4, 5].map((p) => [p, String(p), 'Par ' + p]))));
+  view.appendChild(
+    panel(
+      'Par',
+      '',
+      choiceRow(
+        i,
+        hole,
+        'par',
+        [3, 4, 5].map((p) => [p, String(p), 'Par ' + p])
+      )
+    )
+  );
 
   if (showsFairwayRow(hole.par)) {
     view.appendChild(

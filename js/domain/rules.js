@@ -7,7 +7,14 @@ export const HOLES = 18;
 // sum: 'sum' adds the numbers; 'count' counts holes whose mark equals `pass`.
 export const ROWS = [
   { id: 'par', label: 'Par', type: 'num', sum: 'sum' },
-  { id: 'fairway', label: 'Fairway hit', type: 'mark', sum: 'count', pass: 'hit', cycle: [null, 'hit', 'left', 'right', 'short'] },
+  {
+    id: 'fairway',
+    label: 'Fairway hit',
+    type: 'mark',
+    sum: 'count',
+    pass: 'hit',
+    cycle: [null, 'hit', 'left', 'right', 'short']
+  },
   { id: 'scoringZone', label: 'Scoring Zone', type: 'mark', sum: 'count', pass: 'pass', cycle: [null, 'pass', 'fail'] },
   { id: 'convert', label: 'Convert', type: 'mark', sum: 'count', pass: 'pass', cycle: [null, 'pass', 'fail'] },
   { id: 'putts', label: 'Putts', type: 'num', sum: 'sum' },

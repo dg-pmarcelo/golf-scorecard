@@ -16,11 +16,18 @@ function walk(dir) {
 }
 
 test('every listed file exists', () => {
-  for (const f of listed.filter((f) => f !== './')) assert.ok(fs.existsSync(path.join(root, f)), `sw.js lists missing file ${f}`);
+  for (const f of listed.filter((f) => f !== './'))
+    assert.ok(fs.existsSync(path.join(root, f)), `sw.js lists missing file ${f}`);
 });
 
 test('every script, stylesheet and icon the site serves is listed', () => {
-  const served = [...walk('js'), ...walk('css'), 'index.html', 'manifest.webmanifest', ...fs.readdirSync(root).filter((f) => /\.(png|svg)$/.test(f))];
+  const served = [
+    ...walk('js'),
+    ...walk('css'),
+    'index.html',
+    'manifest.webmanifest',
+    ...fs.readdirSync(root).filter((f) => /\.(png|svg)$/.test(f))
+  ];
   for (const f of served) assert.ok(listed.includes(f), `sw.js FILES is missing ${f}`);
 });
 

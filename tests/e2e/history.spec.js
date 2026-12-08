@@ -3,15 +3,23 @@ import fs from 'node:fs';
 import { test, expect, seed, makeRound, dataOf, holeTitle } from './fixtures.js';
 
 const completed = (id, score, extra = {}) =>
-  makeRound(id, (i) => ({ par: 4, score, putts: 2, fairway: i % 2 ? 'hit' : 'left', scoringZone: 'pass', convert: 'fail' }), {
-    name: 'Pebble',
-    ...extra
-  });
+  makeRound(
+    id,
+    (i) => ({ par: 4, score, putts: 2, fairway: i % 2 ? 'hit' : 'left', scoringZone: 'pass', convert: 'fail' }),
+    {
+      name: 'Pebble',
+      ...extra
+    }
+  );
 
 test('lists rounds newest first with a summary line', async ({ page }) => {
-  const partial = makeRound(2, (i) => (i < 2 ? { par: 4, score: 5, putts: 2, fairway: 'hit', scoringZone: 'pass', convert: 'pass' } : {}), {
-    name: 'Muni'
-  });
+  const partial = makeRound(
+    2,
+    (i) => (i < 2 ? { par: 4, score: 5, putts: 2, fairway: 'hit', scoringZone: 'pass', convert: 'pass' } : {}),
+    {
+      name: 'Muni'
+    }
+  );
   await seed(page, dataOf([completed(1, 5), partial]), '/#history');
   const items = page.locator('#historyList li');
   await expect(items).toHaveCount(2);
@@ -85,7 +93,10 @@ test.describe('export and import', () => {
     expect(dl.suggestedFilename()).toMatch(/^golf-scorecard-\d{4}-\d{2}-\d{2}\.csv$/);
     const file = info.outputPath('x.csv');
     await dl.saveAs(file);
-    const lines = fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '').split('\r\n');
+    const lines = fs
+      .readFileSync(file, 'utf8')
+      .replace(/^\ufeff/, '')
+      .split('\r\n');
     expect(lines[0]).toBe('date,round,hole,par,fairway,scoring_zone,convert,putts,score,vs_par');
     expect(lines).toHaveLength(20);
     expect(lines[1]).toBe('2026-01-01,"North, ""Old""",1,4,left,pass,fail,2,5,1');
@@ -94,7 +105,10 @@ test.describe('export and import', () => {
 
   test('JSON export imports back, replacing current data', async ({ page }, info) => {
     await page.getByRole('button', { name: 'Export' }).click();
-    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'JSON (backup)' }).click()]);
+    const [dl] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'JSON (backup)' }).click()
+    ]);
     const file = info.outputPath('x.json');
     await dl.saveAs(file);
 

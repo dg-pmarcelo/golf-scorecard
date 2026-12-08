@@ -7,6 +7,7 @@ export const buzz = () => navigator.vibrate?.(10);
 
 /** Keep the screen on during a round (re-requested after the app comes back to the front). */
 export function keepScreenAwake() {
+  /** @type {WakeLockSentinel | null} */
   let lock = null;
   let pending = false;
   const request = () => {

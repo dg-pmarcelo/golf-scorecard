@@ -17,7 +17,15 @@ export const test = base.extend({
 
 export { expect };
 
-export const blankHole = (fields = {}) => ({ par: null, fairway: null, scoringZone: null, convert: null, putts: null, score: null, ...fields });
+export const blankHole = (fields = {}) => ({
+  par: null,
+  fairway: null,
+  scoringZone: null,
+  convert: null,
+  putts: null,
+  score: null,
+  ...fields
+});
 
 /** A full 18-hole round; `holeFn(i)` returns the fields for hole i. */
 export function makeRound(id, holeFn = () => ({}), extra = {}) {
@@ -32,7 +40,11 @@ export function makeRound(id, holeFn = () => ({}), extra = {}) {
 }
 
 /** Saved-data wrapper: rounds plus which one is open (defaults to the last). */
-export const dataOf = (rounds, currentRoundId = rounds[rounds.length - 1].id) => ({ version: 1, currentRoundId, rounds });
+export const dataOf = (rounds, currentRoundId = rounds[rounds.length - 1].id) => ({
+  version: 1,
+  currentRoundId,
+  rounds
+});
 
 /** Replace stored data (and optionally settings), then reload so the app starts from it. */
 export async function seed(page, data, path = '/', settings = null) {

@@ -16,9 +16,43 @@
 
 import { HOLES } from '../domain/rules.js';
 
+/** @typedef {'hit' | 'left' | 'right' | 'short'} Fairway */
+/** @typedef {'pass' | 'fail'} Game */
+/**
+ * @typedef {object} Hole
+ * @property {number | null} par
+ * @property {Fairway | null} fairway
+ * @property {Game | null} scoringZone
+ * @property {Game | null} convert
+ * @property {number | null} putts
+ * @property {number | null} score
+ */
+/**
+ * @typedef {object} Round
+ * @property {string} id
+ * @property {string} name
+ * @property {string} date  YYYY-MM-DD
+ * @property {number} currentHole  0..17
+ * @property {Hole[]} holes  always 18
+ */
+/**
+ * @typedef {object} Data
+ * @property {number} version
+ * @property {string} currentRoundId
+ * @property {Round[]} rounds  at least one
+ */
+/**
+ * @typedef {object} Settings
+ * @property {number} version
+ * @property {boolean} autoAdvance
+ * @property {boolean} celebrations
+ * @property {'system' | 'light' | 'dark'} theme
+ */
+
 export const SCHEMA_VERSION = 1;
 export const FAIRWAY_VALUES = ['hit', 'left', 'right', 'short'];
 export const GAME_VALUES = ['pass', 'fail'];
+/** @type {Array<Settings['theme']>} */
 export const THEMES = ['system', 'light', 'dark'];
 
 const today = (now) => new Date(now).toISOString().slice(0, 10);
@@ -50,7 +84,12 @@ export function newData(now = Date.now()) {
   return { version: SCHEMA_VERSION, currentRoundId: round.id, rounds: [round] };
 }
 
-export const defaultSettings = () => ({ version: SCHEMA_VERSION, autoAdvance: true, celebrations: true, theme: 'system' });
+export const defaultSettings = () => ({
+  version: SCHEMA_VERSION,
+  autoAdvance: true,
+  celebrations: true,
+  theme: 'system'
+});
 
 /** Thrown when stored or imported data doesn't match the format. */
 export class SchemaError extends Error {}

@@ -21,7 +21,14 @@ test('newRound is 18 blank holes dated today', () => {
   assert.equal(r.date, '2026-01-02');
   assert.equal(r.currentHole, 0);
   assert.equal(r.holes.length, 18);
-  assert.deepEqual(r.holes[0], { par: null, fairway: null, scoringZone: null, convert: null, putts: null, score: null });
+  assert.deepEqual(r.holes[0], {
+    par: null,
+    fairway: null,
+    scoringZone: null,
+    convert: null,
+    putts: null,
+    score: null
+  });
 });
 
 test('newData has one open round', () => {

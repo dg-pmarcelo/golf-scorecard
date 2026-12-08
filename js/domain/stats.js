@@ -21,7 +21,17 @@ export function total(round, row, from = 0, to = HOLES) {
  * played/score/fairwayChances only consider holes with a score; vs/vsHoles also need par.
  */
 export function summary(round) {
-  const s = { played: 0, score: 0, putts: 0, vs: 0, vsHoles: 0, fairways: 0, fairwayChances: 0, scoringZone: 0, convert: 0 };
+  const s = {
+    played: 0,
+    score: 0,
+    putts: 0,
+    vs: 0,
+    vsHoles: 0,
+    fairways: 0,
+    fairwayChances: 0,
+    scoringZone: 0,
+    convert: 0
+  };
   for (const h of round.holes) {
     s.putts += num(h.putts);
     if (h.scoringZone === 'pass') s.scoringZone++;

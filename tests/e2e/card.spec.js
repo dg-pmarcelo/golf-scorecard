@@ -46,7 +46,12 @@ test('number cells accept digits only', async ({ page }) => {
 });
 
 test('Out, In and totals add up; fairways only count par 4 and 5', async ({ page }) => {
-  for (const [h, par] of [[1, '5'], [2, '4'], [3, '3']]) await input(page, 'Par', h).fill(par);
+  for (const [h, par] of [
+    [1, '5'],
+    [2, '4'],
+    [3, '3']
+  ])
+    await input(page, 'Par', h).fill(par);
   for (const h of [0, 1, 2]) await cell(page, 'fairway', h).click();
   await input(page, 'Score', 1).fill('6');
   await input(page, 'Score', 10).fill('5');

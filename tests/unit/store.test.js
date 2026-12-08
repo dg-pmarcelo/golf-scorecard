@@ -53,5 +53,15 @@ test('requestPersistence asks once and tolerates missing APIs', async () => {
   assert.equal(asked, 1);
   assert.equal(await requestPersistence({}), false);
   assert.equal(await requestPersistence(undefined), false);
-  assert.equal(await requestPersistence({ storage: { persisted: async () => { throw new Error('x'); }, persist: async () => true } }), false);
+  assert.equal(
+    await requestPersistence({
+      storage: {
+        persisted: async () => {
+          throw new Error('x');
+        },
+        persist: async () => true
+      }
+    }),
+    false
+  );
 });

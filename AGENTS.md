@@ -17,7 +17,8 @@ Instructions for AI coding agents (Claude, Kiro, others) and humans.
 - Don't add AI-tool attribution to commits.
 
 ## Before every commit
-1. Run `npm test` (unit tests, then Playwright in Chromium and WebKit). It must pass.
+1. Run `npm test` (lint + format check, type check, unit tests, then Playwright in Chromium
+   and WebKit). It must pass. `npm run format` fixes formatting and simple lint issues.
    The pre-commit hook runs it too; don't bypass it with `--no-verify`.
 2. Add or update tests for any behavior you change: pure logic in `tests/unit/`,
    user-visible behavior in `tests/e2e/`.
@@ -51,3 +52,5 @@ Instructions for AI coding agents (Claude, Kiro, others) and humans.
 - Element ids must not equal a view name (`hole`, `card`, `history`, `settings`), or the
   browser scrolls to them on navigation.
 - Rules and calculations go in `js/domain/` with unit tests, not in view code.
+- Look up page elements with `byId()`/`one()` (typed, and they fail loudly if missing).
+- Document function parameters with JSDoc; `npm run typecheck` checks them.

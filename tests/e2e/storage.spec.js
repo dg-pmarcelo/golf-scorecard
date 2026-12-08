@@ -3,11 +3,14 @@ import fs from 'node:fs';
 import { test, expect, KEYS, seed, makeRound, dataOf, holeButton as btn, openCard, view } from './fixtures.js';
 
 const stored = (page) =>
-  page.evaluate((keys) => ({
-    data: JSON.parse(localStorage.getItem(keys.data)),
-    settings: JSON.parse(localStorage.getItem(keys.settings)),
-    keys: Object.keys(localStorage)
-  }), KEYS);
+  page.evaluate(
+    (keys) => ({
+      data: JSON.parse(localStorage.getItem(keys.data)),
+      settings: JSON.parse(localStorage.getItem(keys.settings)),
+      keys: Object.keys(localStorage)
+    }),
+    KEYS
+  );
 
 test('entries are saved as typed values under the data key', async ({ page }) => {
   await page.goto('/');
@@ -20,7 +23,14 @@ test('entries are saved as typed values under the data key', async ({ page }) =>
   expect(data.version).toBe(1);
   expect(data.rounds).toHaveLength(1);
   expect(data.currentRoundId).toBe(data.rounds[0].id);
-  expect(data.rounds[0].holes[0]).toEqual({ par: 4, fairway: 'short', scoringZone: 'pass', convert: null, putts: 1, score: 4 });
+  expect(data.rounds[0].holes[0]).toEqual({
+    par: 4,
+    fairway: 'short',
+    scoringZone: 'pass',
+    convert: null,
+    putts: 1,
+    score: 4
+  });
 });
 
 test('settings are saved separately from rounds', async ({ page }) => {
@@ -48,7 +58,10 @@ test('JSON backup holds rounds and settings, and Import restores both', async ({
   const round = makeRound(1, (i) => (i === 0 ? { par: 4, score: 3 } : {}), { name: 'Pebble' });
   await seed(page, dataOf([round]), '/#history', { theme: 'dark', autoAdvance: false });
   await page.getByRole('button', { name: 'Export' }).click();
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'JSON (backup)' }).click()]);
+  const [dl] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'JSON (backup)' }).click()
+  ]);
   const file = info.outputPath('backup.json');
   await dl.saveAs(file);
   const backup = JSON.parse(fs.readFileSync(file, 'utf8'));
