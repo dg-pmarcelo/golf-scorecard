@@ -45,6 +45,10 @@
   h2 { font-size:14px; margin:14px 0 4px; color:var(--green); }
 
   /* hole view */
+  /* Card header: back button left, title centered on the screen. */
+  #view-card header { display:grid; grid-template-columns:1fr auto 1fr; }
+  #view-card header button { justify-self:start; }
+  #view-card header h1 { text-align:center; }
   .navrow { display:flex; gap:8px; margin:0 0 10px; }
   .navrow button.tool { flex:1; padding:10px 12px; font-size:15px; }
   #view-card > input.name { display:block; }
