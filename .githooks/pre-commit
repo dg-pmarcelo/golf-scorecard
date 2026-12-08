@@ -9,5 +9,9 @@ if [ ! -d node_modules ]; then
   exit 1
 fi
 
+# Keep the offline cache version and file list in step with the files being committed.
+npm run --silent stamp
+git add sw.js
+
 echo "pre-commit: running npm test"
 npm test --silent

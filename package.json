@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8000",
+    "stamp": "node scripts/stamp-sw.js",
     "test": "npm run lint && npm run typecheck && npm run test:unit && npm run test:e2e",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write . && eslint --fix .",

@@ -1,36 +1,20 @@
-// Guards the offline cache list in sw.js against forgotten or stale entries.
+// sw.js must list every served file and carry the current content-hash cache version.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { ROOT, siteFiles, stampedServiceWorker } from '../../scripts/sw-manifest.js';
 
-const root = path.resolve(import.meta.dirname, '../..');
-const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-const listed = [...sw.match(/const FILES = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
-function walk(dir) {
-  return fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((d) => {
-    const rel = path.posix.join(dir, d.name);
-    return d.isDirectory() ? walk(rel) : [rel];
-  });
-}
-
-test('every listed file exists', () => {
-  for (const f of listed.filter((f) => f !== './'))
-    assert.ok(fs.existsSync(path.join(root, f)), `sw.js lists missing file ${f}`);
+test('sw.js cache version and file list are current (run `npm run stamp`)', () => {
+  assert.equal(sw, stampedServiceWorker(sw));
 });
 
-test('every script, stylesheet and icon the site serves is listed', () => {
-  const served = [
-    ...walk('js'),
-    ...walk('css'),
-    'index.html',
-    'manifest.webmanifest',
-    ...fs.readdirSync(root).filter((f) => /\.(png|svg)$/.test(f))
-  ];
-  for (const f of served) assert.ok(listed.includes(f), `sw.js FILES is missing ${f}`);
-});
-
-test('CACHE has a version', () => {
-  assert.match(sw, /const CACHE = 'golf-scorecard-v\d+';/);
+test('the file list covers the page, styles, scripts and icons', () => {
+  const files = siteFiles();
+  for (const f of ['index.html', 'manifest.webmanifest', 'css/styles.css', 'js/main.js', 'apple-touch-icon.png']) {
+    assert.ok(files.includes(f), f);
+  }
+  assert.ok(!files.some((f) => f.startsWith('tests/') || f.startsWith('node_modules/') || f === 'sw.js'));
 });

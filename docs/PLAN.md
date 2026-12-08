@@ -56,6 +56,10 @@ Status legend: [ ] todo, [x] done.
 - [x] ESLint + Prettier, `.editorconfig`, run in CI and the pre-commit hook.
 - [x] Type checking from JSDoc (`tsconfig.json`, `checkJs`, strict null checks), run by `npm test`.
       Data types are defined once in `js/data/schema.js`.
-- [ ] Content-Security-Policy `<meta>` allowing only same-origin scripts and styles.
-- [ ] Deploy Pages from GitHub Actions only after tests pass, stamping `CACHE` with the
-      commit SHA and generating the precache list, so neither is a manual step.
+- [x] Content-Security-Policy `<meta>` allowing only same-origin scripts and styles, with an
+      e2e test proving an injected script is blocked.
+- [x] No manual cache bump: `npm run stamp` (run by the pre-commit hook) sets `CACHE` to a hash
+      of the site files and regenerates the offline file list; a unit test fails if it's stale.
+      Kept branch-based Pages deploys instead of an Actions deploy: an Actions deploy uploads a
+      Pages artifact, and this setup avoids artifacts entirely. The trade-off is that a push
+      that fails CI still deploys; the pre-commit hook runs the same tests first.

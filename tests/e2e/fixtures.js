@@ -4,14 +4,19 @@ import { test as base, expect } from '@playwright/test';
 export const KEYS = { data: 'golf-scorecard:data', settings: 'golf-scorecard:settings' };
 
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  // Console errors matching these patterns don't fail the test (for tests that expect them).
+  allowedErrors: [[], { option: true }],
+  page: async ({ page, allowedErrors }, use) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
     await use(page);
-    expect(errors, 'page errors').toEqual([]);
+    expect(
+      errors.filter((e) => !allowedErrors.some((re) => re.test(e))),
+      'page errors'
+    ).toEqual([]);
   }
 });
 

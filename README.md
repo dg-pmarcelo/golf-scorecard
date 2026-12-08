@@ -21,7 +21,7 @@ CI runs the same tests on every push (free on public repos). Contributor and age
 ## Deploy (GitHub Pages, free for public repos)
 1. Repo Settings > Pages > Source: Deploy from a branch, branch `main`, folder `/ (root)`.
 2. The site is served at https://dg-pmarcelo.github.io/golf-scorecard/
-3. Every push to `main` redeploys. Bump `CACHE` in `sw.js` when you change files.
+3. Every push to `main` redeploys. The offline cache version updates itself (`npm run stamp`, run by the pre-commit hook).
 
 ## Install on iPhone
 Open the URL in Safari > Share > Add to Home Screen.

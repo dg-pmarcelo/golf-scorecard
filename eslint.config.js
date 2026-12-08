@@ -17,5 +17,8 @@ export default [
   { files: ['js/**/*.js'], languageOptions: { globals: globals.browser } },
   { files: ['sw.js'], languageOptions: { globals: globals.serviceworker } },
   // Tests and config run in Node (e2e callbacks passed to page.evaluate run in the browser).
-  { files: ['tests/**/*.js', '*.config.js'], languageOptions: { globals: { ...globals.node, ...globals.browser } } }
+  {
+    files: ['tests/**/*.js', 'scripts/**/*.js', '*.config.js'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } }
+  }
 ];
