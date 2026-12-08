@@ -124,6 +124,9 @@
     100% { transform:translate(-50%,-10px); opacity:0; }
   }
 
+  .exportmenu { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 10px; padding:10px; background:var(--surface); border:1px solid var(--line); border-radius:8px; font-size:14px; }
+  .exportmenu small { flex-basis:100%; color:var(--muted); font-size:12px; }
+
   /* history view */
   .stats { margin:6px 0 12px; padding:10px; background:var(--surface); border:1px solid var(--line); border-radius:6px; font-size:14px; }
   .stats .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:4px 12px; }
@@ -169,6 +172,13 @@
     <button class="tool" id="import">Import</button>
     <input type="file" id="importFile" accept="application/json" hidden>
   </header>
+  <div class="exportmenu" id="exportMenu" hidden>
+    <span>Export as</span>
+    <button class="tool primary" id="exportCsv">CSV</button>
+    <button class="tool" id="exportJson">JSON (backup)</button>
+    <button class="tool" id="exportCancel">Cancel</button>
+    <small>CSV opens in Numbers, Excel or Sheets. Use JSON to back up and Import later.</small>
+  </div>
   <div class="stats" id="stats"></div>
   <ul class="history" id="history"></ul>
 </section>

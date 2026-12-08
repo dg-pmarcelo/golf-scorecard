@@ -575,11 +575,53 @@
     go('hole');
   });
 
-  document.getElementById('export').addEventListener('click', function () {
-    var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-    var a = el('a', { href: URL.createObjectURL(blob), download: 'golf-scorecard-' + new Date().toISOString().slice(0, 10) + '.json' });
+  function download(text, type, ext) {
+    var blob = new Blob([text], { type: type });
+    var url = URL.createObjectURL(blob);
+    var a = el('a', { href: url, download: 'golf-scorecard-' + new Date().toISOString().slice(0, 10) + '.' + ext });
     document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  // Quote a CSV field; prefix values a spreadsheet would treat as a formula.
+  function csvField(v) {
+    v = String(v == null ? '' : v);
+    if (/^[=+\-@\t\r]/.test(v) && !/^-?\d+$/.test(v)) v = "'" + v;
+    return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
+
+  var FW_CSV = { ok: 'hit', left: 'left', right: 'right', down: 'short', no: 'miss' };
+  var GAME_CSV = { ok: 'pass', no: 'fail' };
+
+  // One row per hole per round, oldest round first.
+  function toCsv() {
+    var lines = [['date', 'round', 'hole', 'par', 'fairway', '100yd_game', '3shot_game', 'putts', 'score', 'vs_par'].join(',')];
+    state.rounds.forEach(function (r) {
+      r.holes.forEach(function (h, i) {
+        var par = num(h.par), sc = num(h.score);
+        lines.push([
+          r.date, r.name, i + 1, h.par,
+          par === 3 ? '' : (FW_CSV[h.fw] || ''),
+          GAME_CSV[h.g1] || '', GAME_CSV[h.g2] || '',
+          h.putts, h.score,
+          par && sc ? sc - par : ''
+        ].map(csvField).join(','));
+      });
+    });
+    return lines.join('\r\n') + '\r\n';
+  }
+
+  var exportMenu = document.getElementById('exportMenu');
+  document.getElementById('export').addEventListener('click', function () { exportMenu.hidden = !exportMenu.hidden; });
+  document.getElementById('exportCsv').addEventListener('click', function () {
+    download('\ufeff' + toCsv(), 'text/csv;charset=utf-8', 'csv');
+    exportMenu.hidden = true;
   });
+  document.getElementById('exportJson').addEventListener('click', function () {
+    download(JSON.stringify(state, null, 2), 'application/json', 'json');
+    exportMenu.hidden = true;
+  });
+  document.getElementById('exportCancel').addEventListener('click', function () { exportMenu.hidden = true; });
 
   document.getElementById('import').addEventListener('click', function () {
     document.getElementById('importFile').click();
