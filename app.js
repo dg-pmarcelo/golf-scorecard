@@ -7,8 +7,8 @@
   var ROWS = [
     { id: 'par',   label: 'Par',          type: 'num',  sum: 'sum' },
     { id: 'fw',    label: 'Fairway hit',  type: 'mark', sum: 'count' },
-    { id: 'g1',    label: '100-yd game',  type: 'mark', sum: 'count' },
-    { id: 'g2',    label: '3-shot game',  type: 'mark', sum: 'count' },
+    { id: 'g1',    label: 'Scoring Zone', type: 'mark', sum: 'count' },
+    { id: 'g2',    label: 'Convert',      type: 'mark', sum: 'count' },
     { id: 'putts', label: 'Putts',        type: 'num',  sum: 'sum' },
     { id: 'score', label: 'Score',        type: 'num',  sum: 'sum' }
   ];
@@ -311,11 +311,11 @@
     }
 
     var t = g1Target(hole.par);
-    root.appendChild(panel('100-yd game', t === '' ? 'set par for target' : 'reach 100 in ' + t,
-      choiceRow(hole, 'g1', [['ok', '\u2713', false, '100-yd game passed'], ['no', '\u2717', true, '100-yd game failed']])));
+    root.appendChild(panel('Scoring Zone', t === '' ? 'set par for target' : 'reach 100 in ' + t,
+      choiceRow(hole, 'g1', [['ok', '\u2713', false, 'Scoring Zone passed'], ['no', '\u2717', true, 'Scoring Zone failed']])));
 
-    root.appendChild(panel('3-shot game', 'hole out in 3 from 100',
-      choiceRow(hole, 'g2', [['ok', '\u2713', false, '3-shot game passed'], ['no', '\u2717', true, '3-shot game failed']])));
+    root.appendChild(panel('Convert', 'hole out in 3 from 100',
+      choiceRow(hole, 'g2', [['ok', '\u2713', false, 'Convert passed'], ['no', '\u2717', true, 'Convert failed']])));
 
     root.appendChild(panel('Putts', '', stepper(round, hole, 'putts', 0)));
     root.appendChild(panel('Score', '', stepper(round, hole, 'score', 1)));
@@ -403,7 +403,7 @@
         document.getElementById('sum-' + row.id + '-' + from).textContent = String(total(round, row, from, from + 9));
       });
     });
-    // Update the 100-yd target hints when par changes.
+    // Update the Scoring Zone target hints when par changes.
     Array.prototype.forEach.call(document.querySelectorAll('button.mark[data-row="g1"]'), function (btn) {
       var hole = round.holes[Number(btn.dataset.hole)];
       if (hole.g1) return;
@@ -425,8 +425,8 @@
       ['Score', total(round, ROWS[5], 0, 18) + (s.vsHoles ? ' (' + fmtVs(s.vs) + ')' : '')],
       ['Fairways', total(round, ROWS[1], 0, 18) + (fwHoles ? ' / ' + fwHoles : '')],
       ['Putts', total(round, ROWS[4], 0, 18)],
-      ['100-yd game', total(round, ROWS[2], 0, 18) + ' / 18'],
-      ['3-shot game', total(round, ROWS[3], 0, 18) + ' / 18']
+      ['Scoring Zone', total(round, ROWS[2], 0, 18) + ' / 18'],
+      ['Convert', total(round, ROWS[3], 0, 18) + ' / 18']
     ];
     rows.forEach(function (r) {
       box.appendChild(el('div', {}, [r[0], el('b', { textContent: String(r[1]) })]));
@@ -466,8 +466,8 @@
       ['Avg score', round1(sum('score') / n) + (vsRounds.length ? ' (' + fmtVs(Math.round(vsRounds.reduce(function (a, s) { return a + s.vs; }, 0) / vsRounds.length * 10) / 10) + ')' : '')],
       ['Avg putts', round1(sum('putts') / n)],
       ['Fairways', pct(sum('fw'), sum('fwElig'))],
-      ['100-yd game', pct(sum('g1'), 18 * n)],
-      ['3-shot game', pct(sum('g2'), 18 * n)]
+      ['Scoring Zone', pct(sum('g1'), 18 * n)],
+      ['Convert', pct(sum('g2'), 18 * n)]
     ];
     var grid = el('div', { className: 'grid' });
     cells.forEach(function (c) { grid.appendChild(el('div', {}, [c[0], el('b', { textContent: String(c[1]) })])); });
@@ -505,7 +505,7 @@
       var s = summary(r);
       var detail = s.played
         ? (s.played < 18 ? 'Through ' + s.played + ' \u00b7 ' : '') + 'Score ' + s.score + (s.vsHoles ? ' (' + fmtVs(s.vs) + ')' : '') +
-          ' \u00b7 Putts ' + s.putts + ' \u00b7 FW ' + s.fw + '/' + s.fwElig + ' \u00b7 100-yd ' + s.g1 + ' \u00b7 3-shot ' + s.g2
+          ' \u00b7 Putts ' + s.putts + ' \u00b7 FW ' + s.fw + '/' + s.fwElig + ' \u00b7 Zone ' + s.g1 + ' \u00b7 Convert ' + s.g2
         : 'No scores yet';
       var info = el('div', { className: 'info' }, [
         r.date + ' \u2013 ' + (r.name || 'Untitled') + (r.id === state.currentId ? ' \u2022 open' : ''),
@@ -594,7 +594,7 @@
 
   // One row per hole per round, oldest round first.
   function toCsv() {
-    var lines = [['date', 'round', 'hole', 'par', 'fairway', '100yd_game', '3shot_game', 'putts', 'score', 'vs_par'].join(',')];
+    var lines = [['date', 'round', 'hole', 'par', 'fairway', 'scoring_zone', 'convert', 'putts', 'score', 'vs_par'].join(',')];
     state.rounds.forEach(function (r) {
       r.holes.forEach(function (h, i) {
         var par = num(h.par), sc = num(h.score);

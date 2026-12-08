@@ -2,7 +2,10 @@
 
 Static web app, no backend. Data lives in the browser's localStorage; use Export/Import to back up.
 
-Rows: Par, Fairway hit, 100-yd game, 3-shot game, Putts, Score.
+Rows: Par, Fairway hit, Scoring Zone, Convert, Putts, Score.
+
+- Scoring Zone: reach the 100-yard mark in par minus 2 shots (par 5 in 3, par 4 in 2, par 3 in 1).
+- Convert: hole out in 3 shots from 100 yards.
 
 ## Run locally
     python3 -m http.server 8000   # then open http://localhost:8000
