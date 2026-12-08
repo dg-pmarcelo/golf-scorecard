@@ -3,7 +3,8 @@
 //
 // Rounds data (version 1):
 //   { version: 1, currentRoundId: string, rounds: Round[] }   (at least one round)
-//   Round: { id: string, name: string, date: 'YYYY-MM-DD', currentHole: 0..17, holes: Hole[18] }
+//   Round: { id: string, name: string, date: 'YYYY-MM-DD', currentHole: 0..17, holes: Hole[18],
+//            course: { id, name, source } | null }   (course: where the pars came from, if looked up)
 //   Hole:  { par, shanks, putts, score: integer | null,
 //            fairway: 'hit' | 'left' | 'right' | 'short' | null,
 //            scoringZone, convert: 'pass' | 'fail' | null }
@@ -12,9 +13,13 @@
 //   { version: 1, autoAdvance: boolean, celebrations: boolean, theme: 'system' | 'light' | 'dark' }
 //
 // Backup file (JSON export):
-//   { app: 'golf-scorecard', version: 1, exportedAt: ISO string, data, settings }
+//   { app: 'golf-scorecard', version: 1, exportedAt: ISO string, data, settings, courses? }
+//
+// Saved courses (version 1), newest first, at most MAX_SAVED_COURSES:
+//   { version: 1, courses: Course[] }   (Course: see js/data/course.js)
 
 import { HOLES } from '../domain/rules.js';
+import { validateCourse, isCourseId, cleanText, COURSE_SOURCE } from './course.js';
 
 /** @typedef {'hit' | 'left' | 'right' | 'short'} Fairway */
 /** @typedef {'pass' | 'fail'} Game */
@@ -35,6 +40,7 @@ import { HOLES } from '../domain/rules.js';
  * @property {string} date  YYYY-MM-DD
  * @property {number} currentHole  0..17
  * @property {Hole[]} holes  always 18
+ * @property {CourseRef | null} course  the looked-up course the pars came from
  */
 /**
  * @typedef {object} Data
@@ -84,7 +90,8 @@ export function newRound(now = Date.now(), id = newId()) {
     name: '',
     date: today(now),
     currentHole: 0,
-    holes: Array.from({ length: HOLES }, newHole)
+    holes: Array.from({ length: HOLES }, newHole),
+    course: null
   };
 }
 
@@ -133,6 +140,19 @@ function validateHole(h, path) {
   };
 }
 
+/** @typedef {{ id: string, name: string, source: string }} CourseRef */
+
+/**
+ * A round's link to a looked-up course. Missing (rounds saved before course lookup) or
+ * malformed links become null; they're informational, so they never reject the round.
+ * @returns {CourseRef | null}
+ */
+function validateCourseRef(c) {
+  if (!c || typeof c !== 'object' || c.source !== COURSE_SOURCE || !isCourseId(c.id)) return null;
+  const name = cleanText(c.name, 80);
+  return name ? { id: c.id, name, source: COURSE_SOURCE } : null;
+}
+
 function validateRound(r, path) {
   if (!r || typeof r !== 'object') fail(path, 'expected an object');
   if (typeof r.id !== 'string' || !r.id) fail(`${path}.id`, 'expected a non-empty string');
@@ -144,7 +164,8 @@ function validateRound(r, path) {
     name: r.name,
     date: r.date,
     currentHole: intOrNull(r.currentHole, `${path}.currentHole`, 0, HOLES - 1) ?? 0,
-    holes: r.holes.map((h, i) => validateHole(h, `${path}.holes[${i}]`))
+    holes: r.holes.map((h, i) => validateHole(h, `${path}.holes[${i}]`)),
+    course: validateCourseRef(r.course)
   };
 }
 
@@ -172,11 +193,44 @@ export function validateSettings(s) {
   };
 }
 
-export function toBackup(data, settings, now = Date.now()) {
-  return { app: 'golf-scorecard', version: SCHEMA_VERSION, exportedAt: new Date(now).toISOString(), data, settings };
+export const MAX_SAVED_COURSES = 50;
+
+export const newCourses = () => ({ version: SCHEMA_VERSION, courses: [] });
+
+/** Saved courses are a cache: bad entries are dropped, duplicates removed, list capped. */
+export function validateCourses(s) {
+  const list = s && typeof s === 'object' && Array.isArray(s.courses) ? s.courses : [];
+  const seen = new Set();
+  const courses = [];
+  for (const raw of list) {
+    const c = validateCourse(raw);
+    if (c && !seen.has(c.id)) {
+      seen.add(c.id);
+      courses.push(c);
+    }
+    if (courses.length === MAX_SAVED_COURSES) break;
+  }
+  return { version: SCHEMA_VERSION, courses };
 }
 
-/** Parses a backup file's contents. Returns { data, settings } or throws SchemaError. */
+/** The list with `course` moved to the front (added if new), capped. */
+export function rememberCourse(saved, course) {
+  return validateCourses({ courses: [course, ...saved.courses.filter((c) => c.id !== course.id)] });
+}
+
+/** @param {{ data: Data, settings: Settings, courses?: { version: number, courses: object[] } }} parts */
+export function toBackup({ data, settings, courses = newCourses() }, now = Date.now()) {
+  return {
+    app: 'golf-scorecard',
+    version: SCHEMA_VERSION,
+    exportedAt: new Date(now).toISOString(),
+    data,
+    settings,
+    courses
+  };
+}
+
+/** Parses a backup file's contents. Returns { data, settings, courses } or throws SchemaError. */
 export function fromBackup(text) {
   let b;
   try {
@@ -185,5 +239,5 @@ export function fromBackup(text) {
     fail('backup', 'not valid JSON');
   }
   if (!b || b.app !== 'golf-scorecard') fail('backup', 'not a golf-scorecard backup');
-  return { data: validateData(b.data), settings: validateSettings(b.settings) };
+  return { data: validateData(b.data), settings: validateSettings(b.settings), courses: validateCourses(b.courses) };
 }

@@ -1,10 +1,11 @@
 // The only code that touches persistent storage. Swapping localStorage for IndexedDB or a
 // server means replacing this module; the rest of the app only calls these methods.
-import { newData, validateData, validateSettings, defaultSettings } from './schema.js';
+import { newData, validateData, validateSettings, defaultSettings, validateCourses, newCourses } from './schema.js';
 
 export const KEYS = {
   data: 'golf-scorecard:data',
-  settings: 'golf-scorecard:settings'
+  settings: 'golf-scorecard:settings',
+  courses: 'golf-scorecard:courses'
 };
 
 /**
@@ -54,6 +55,16 @@ export function createStore(storage = globalThis.localStorage, now = Date.now) {
 
     saveSettings(settings) {
       storage.setItem(KEYS.settings, JSON.stringify(settings));
+    },
+
+    /** Courses looked up before, so they work offline. A cache: bad data is just dropped. */
+    loadCourses() {
+      const r = read(KEYS.courses);
+      return r.found ? validateCourses(r.value) : newCourses();
+    },
+
+    saveCourses(courses) {
+      storage.setItem(KEYS.courses, JSON.stringify(courses));
     }
   };
 }

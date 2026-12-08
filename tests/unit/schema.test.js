@@ -89,7 +89,7 @@ test('validateSettings fills defaults for missing or bad values', () => {
 test('backup round-trips data and settings', () => {
   const data = newData(NOW);
   const settings = { ...defaultSettings(), theme: 'dark' };
-  const text = JSON.stringify(toBackup(data, settings, NOW));
+  const text = JSON.stringify(toBackup({ data, settings }, NOW));
   const back = fromBackup(text);
   assert.deepEqual(back.data, data);
   assert.deepEqual(back.settings, settings);
@@ -129,4 +129,72 @@ test('shanks must be a whole number from 0', () => {
   assert.equal(validateData(d).rounds[0].holes[0].shanks, 0);
   d.rounds[0].holes[0].shanks = -1;
   assert.throws(() => validateData(d), /shanks/);
+});
+
+const savedCourse = (id, extra = {}) => ({
+  id,
+  name: 'Course ' + id,
+  city: '',
+  state: 'CA',
+  source: 'opengolfapi',
+  pars: Array(18).fill(4),
+  ...extra
+});
+
+test('new rounds have no course; rounds saved before course lookup load with course null', () => {
+  assert.equal(newRound(NOW).course, null);
+  const d = newData(NOW);
+  delete d.rounds[0].course;
+  assert.equal(validateData(d).rounds[0].course, null);
+});
+
+test('a round keeps a valid course link and drops a malformed one', () => {
+  const d = newData(NOW);
+  d.rounds[0].course = { id: 'abc-1', name: ' Pebble ', source: 'opengolfapi', extra: 1 };
+  assert.deepEqual(validateData(d).rounds[0].course, { id: 'abc-1', name: 'Pebble', source: 'opengolfapi' });
+  for (const bad of [
+    { id: 'a/b', name: 'x', source: 'opengolfapi' },
+    { id: 'a', name: '', source: 'opengolfapi' },
+    { id: 'a', name: 'x', source: 'other' },
+    'x'
+  ]) {
+    d.rounds[0].course = bad;
+    assert.equal(validateData(d).rounds[0].course, null);
+  }
+});
+
+test('saved courses drop bad entries and duplicates, and cap the list', async () => {
+  const { validateCourses, MAX_SAVED_COURSES } = await import('../../js/data/schema.js');
+  const v = validateCourses({ courses: [savedCourse('a'), savedCourse('a'), { junk: true }, savedCourse('b')] });
+  assert.deepEqual(
+    v.courses.map((c) => c.id),
+    ['a', 'b']
+  );
+  const many = validateCourses({ courses: Array.from({ length: 60 }, (_, i) => savedCourse('c' + i)) });
+  assert.equal(many.courses.length, MAX_SAVED_COURSES);
+  assert.deepEqual(validateCourses(undefined).courses, []);
+});
+
+test('rememberCourse moves a course to the front', async () => {
+  const { rememberCourse, newCourses } = await import('../../js/data/schema.js');
+  let s = newCourses();
+  s = rememberCourse(s, savedCourse('a'));
+  s = rememberCourse(s, savedCourse('b'));
+  s = rememberCourse(s, savedCourse('a', { name: 'Renamed' }));
+  assert.deepEqual(
+    s.courses.map((c) => c.id),
+    ['a', 'b']
+  );
+  assert.equal(s.courses[0].name, 'Renamed');
+});
+
+test('backups carry saved courses; older backups without them still import', async () => {
+  const { newCourses, rememberCourse } = await import('../../js/data/schema.js');
+  const data = newData(NOW);
+  const courses = rememberCourse(newCourses(), savedCourse('a'));
+  const back = fromBackup(JSON.stringify(toBackup({ data, settings: defaultSettings(), courses }, NOW)));
+  assert.deepEqual(back.courses, courses);
+  const old = toBackup({ data, settings: defaultSettings() }, NOW);
+  delete old.courses;
+  assert.deepEqual(fromBackup(JSON.stringify(old)).courses.courses, []);
 });

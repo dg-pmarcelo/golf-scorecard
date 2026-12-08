@@ -137,7 +137,7 @@ export function bindHistoryActions() {
     menu.hidden = true;
   });
   $('exportJson').addEventListener('click', () => {
-    download(JSON.stringify(toBackup(state.data, state.settings), null, 2), 'application/json', 'json');
+    download(JSON.stringify(toBackup(state), null, 2), 'application/json', 'json');
     menu.hidden = true;
   });
 

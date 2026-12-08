@@ -65,3 +65,17 @@ test('requestPersistence asks once and tolerates missing APIs', async () => {
     false
   );
 });
+
+test('saved courses round-trip under their own key; bad data loads as empty', () => {
+  const storage = memoryStorage();
+  const store = createStore(storage);
+  assert.deepEqual(store.loadCourses().courses, []);
+  const courses = {
+    version: 1,
+    courses: [{ id: 'a', name: 'A', city: '', state: '', source: 'opengolfapi', pars: null }]
+  };
+  store.saveCourses(courses);
+  assert.deepEqual(createStore(storage).loadCourses(), courses);
+  storage.setItem(KEYS.courses, '{oops');
+  assert.deepEqual(createStore(storage).loadCourses().courses, []);
+});
