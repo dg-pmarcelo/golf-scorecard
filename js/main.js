@@ -5,6 +5,7 @@ import { keepScreenAwake } from './ui/effects.js';
 import { startRouter, onNavigate, refresh } from './ui/router.js';
 import { renderHole, cancelAutoAdvance } from './ui/views/hole.js';
 import { renderCard } from './ui/views/card.js';
+import { initCourseSearch } from './ui/views/course-search.js';
 import { renderHistory, bindHistoryActions } from './ui/views/history.js';
 import { renderSettings } from './ui/views/settings.js';
 
@@ -18,6 +19,7 @@ onChange(() => {
 });
 keepScreenAwake();
 bindHistoryActions();
+initCourseSearch();
 onNavigate(cancelAutoAdvance);
 startRouter((name) => SCREENS[name]());
 

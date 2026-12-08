@@ -90,5 +90,5 @@ test('the old prototype storage key is ignored', async ({ page }) => {
   });
   await page.reload();
   await openCard(page);
-  await expect(view(page, 'card').locator('input.name')).toHaveValue('');
+  await expect(view(page, 'card').locator('#roundName')).toHaveValue('');
 });

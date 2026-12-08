@@ -520,6 +520,54 @@ select.pick {
   font-size: 12px;
 }
 
+/* course lookup (Card screen) */
+.coursepanel {
+  margin: 8px 0 4px;
+}
+.courserow,
+.coursehints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.coursehints {
+  flex: 1;
+}
+.coursepanel .search {
+  margin-top: 8px;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.coursepanel .note {
+  display: block;
+  margin: 6px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+ul.results {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+ul.results li + li {
+  border-top: 1px solid var(--line);
+}
+button.result {
+  width: 100%;
+  text-align: left;
+  padding: 12px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font-size: 15px;
+}
+.coursepanel a {
+  color: var(--green);
+}
+
 /* history view */
 .stats {
   margin: 6px 0 12px;

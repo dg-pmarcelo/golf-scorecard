@@ -37,3 +37,20 @@ test('the app itself runs with no policy violations', async ({ page }) => {
   await page.waitForTimeout(3500); // let the par celebration (inline styles via CSSOM) run
   expect(violations).toEqual([]);
 });
+
+test('network calls may go only to this site and OpenGolfAPI', async ({ page }) => {
+  await page.route('https://api.opengolfapi.org/**', (r) => r.fulfill({ json: { courses: [] } }));
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const tryFetch = (url) =>
+      fetch(url).then(
+        () => 'allowed',
+        () => 'blocked'
+      );
+    return {
+      api: await tryFetch('https://api.opengolfapi.org/v1/courses/search?q=abc'),
+      other: await tryFetch('https://example.com/collect')
+    };
+  });
+  expect(result).toEqual({ api: 'allowed', other: 'blocked' });
+});

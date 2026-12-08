@@ -81,16 +81,16 @@ test('tapping a hole number opens that hole', async ({ page }) => {
 });
 
 test('round name lives here and survives a reload', async ({ page }) => {
-  await view(page, 'card').locator('input.name').fill('Pebble');
+  await view(page, 'card').locator('#roundName').fill('Pebble');
   await page.reload();
-  await expect(view(page, 'card').locator('input.name')).toHaveValue('Pebble');
+  await expect(view(page, 'card').locator('#roundName')).toHaveValue('Pebble');
 });
 
 test('header: centered title, then History/Settings row, then name', async ({ page }) => {
   const card = view(page, 'card');
   const y = async (sel) => (await card.locator(sel).boundingBox()).y;
   expect(await y('header')).toBeLessThan(await y('.navrow'));
-  expect(await y('.navrow')).toBeLessThan(await y('input.name'));
+  expect(await y('.navrow')).toBeLessThan(await y('#roundName'));
 
   const center = await card.locator('h1').evaluate((h) => {
     const range = document.createRange();

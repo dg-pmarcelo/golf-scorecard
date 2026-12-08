@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 
 test('opens on hole 1 with no round-name field', async ({ page }) => {
   await expect(holeTitle(page)).toHaveText('Hole 1');
-  await expect(view(page, 'hole').locator('input.name')).toHaveCount(0);
+  await expect(view(page, 'hole').locator('#roundName')).toHaveCount(0);
   await expect(page.locator('.strip')).toHaveText('No scores yet');
 });
 

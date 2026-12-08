@@ -2,8 +2,9 @@
 import { HOLES, ROWS, rowById, nextMark, fmtVs, scoringZoneTarget } from '../../domain/rules.js';
 import { total, summary, fairwayHoles } from '../../domain/stats.js';
 import { actions, currentRound } from '../../state.js';
-import { el, button, clear, byId, one } from '../dom.js';
+import { el, button, clear, byId } from '../dom.js';
 import { go } from '../router.js';
+import { renderCourseHints } from './course-search.js';
 
 // How each mark shows. Fairway misses are arrows for the side missed (short = down).
 const SYMBOL = { hit: '\u2713', pass: '\u2713', fail: '\u2717', left: '\u2190', right: '\u2192', short: '\u2193' };
@@ -96,6 +97,7 @@ function refreshDerived() {
     if (btn instanceof HTMLButtonElement) paintMark(btn, sz, round.holes[Number(btn.dataset.hole)]);
   }
   renderTotals(round);
+  renderCourseHints();
 }
 
 function renderTotals(round) {
@@ -118,9 +120,12 @@ function renderTotals(round) {
 
 export function renderCard() {
   const round = currentRound();
-  const name = one('#view-card input.name', HTMLInputElement);
+  const name = byId('roundName', HTMLInputElement);
   name.value = round.name;
-  name.oninput = () => actions.setRoundName(name.value);
+  name.oninput = () => {
+    actions.setRoundName(name.value);
+    renderCourseHints(); // the "copy pars" offer depends on the name
+  };
   const card = byId('cardBody');
   clear(card);
   card.append(
@@ -130,4 +135,5 @@ export function renderCard() {
     buildNine(round, 9, 'In')
   );
   renderTotals(round);
+  renderCourseHints();
 }
