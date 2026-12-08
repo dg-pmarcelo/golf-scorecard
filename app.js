@@ -437,7 +437,7 @@
     var round = current();
     var section = document.getElementById('view-card');
     bindName(section.querySelector('input.name'));
-    var card = document.getElementById('card');
+    var card = document.getElementById('cardBody');
     card.innerHTML = '';
     card.appendChild(el('h2', { textContent: 'Front 9' }));
     card.appendChild(buildNine(round, 0, 'Out'));
@@ -499,7 +499,7 @@
 
   function renderHistory() {
     renderStats();
-    var ul = document.getElementById('history');
+    var ul = document.getElementById('historyList');
     ul.innerHTML = '';
     state.rounds.slice().reverse().forEach(function (r) {
       var s = summary(r);
