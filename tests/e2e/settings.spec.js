@@ -56,7 +56,7 @@ for (const scheme of ['light', 'dark']) {
   });
 }
 
-for (const name of ['hole', 'card', 'history', 'settings']) {
+for (const name of ['hole', 'card', 'history', 'stats', 'settings']) {
   test(`#${name} opens at the top with no sideways scroll`, async ({ page }) => {
     await page.goto(`/#${name}`);
     await page.reload();

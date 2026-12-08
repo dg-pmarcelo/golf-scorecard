@@ -10,6 +10,11 @@ Rows: Par, Fairway hit, Scoring Zone, Convert, Shanks, Putts, Score.
 - Scoring Zone: reach the 100-yard mark in par minus 2 shots (par 5 in 3, par 4 in 2, par 3 in 1).
 - Convert: hole out in 3 shots from 100 yards.
 
+## Stats
+The Stats screen (from the Card screen or History) shows trends across completed rounds (score, putts,
+fairways, Scoring Zone, Convert, shanks), average score on par 3s, 4s and 5s, where fairway misses go,
+putting (per hole, 1-putts, 3-putts) and your best round, best nine and fewest putts.
+
 ## Course lookup
 On the Card screen, **Find course** searches US courses and fills in the round name and pars.
 Courses you pick are saved on the phone and work offline; **Copy pars from your last round here**

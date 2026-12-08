@@ -4,39 +4,14 @@ import { summary, completedStats } from '../../domain/stats.js';
 import { toCsv } from '../../data/export.js';
 import { toBackup, fromBackup } from '../../data/schema.js';
 import { state, actions } from '../../state.js';
-import { el, svgEl, button, clear, byId } from '../dom.js';
+import { el, button, clear, byId } from '../dom.js';
+import { lineChart } from '../chart.js';
 import { go } from '../router.js';
 import { saveFile, fileDate } from '../share.js';
 import { backupReminder } from '../../domain/backup.js';
 
 const round1 = (n) => String(Math.round(n * 10) / 10);
 const pct = (rate) => (rate === null ? '\u2013' : Math.round(100 * rate) + '%');
-
-function trendChart(scores) {
-  const n = scores.length;
-  const lo = Math.min(...scores);
-  const hi = Math.max(...scores);
-  const span = hi - lo || 1;
-  const pts = scores.map((v, i) => [10 + i * (280 / (n - 1)), 10 + (hi - v) * (50 / span)]);
-  const svg = svgEl('svg', {
-    viewBox: '0 0 300 70',
-    role: 'img',
-    'aria-label': 'Score per completed round, oldest to newest'
-  });
-  svg.appendChild(
-    svgEl('polyline', {
-      points: pts.map((p) => p.join(',')).join(' '),
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-width': '2'
-    })
-  );
-  for (const [cx, cy] of pts) svg.appendChild(svgEl('circle', { cx, cy, r: '3', fill: 'currentColor' }));
-  return [
-    svg,
-    el('div', { className: 'note', textContent: 'Score per completed round (best ' + lo + ', worst ' + hi + ').' })
-  ];
-}
 
 function renderStats() {
   const box = byId('historyStats');
@@ -62,7 +37,18 @@ function renderStats() {
       cells.map(([label, value]) => el('div', {}, [label, el('b', { textContent: String(value) })]))
     )
   );
-  if (st.rounds >= 2) box.append(...trendChart(st.scores));
+  if (st.rounds >= 2) {
+    const chart = lineChart(st.scores, 'Score per completed round, oldest to newest', { lowerIsBetter: true });
+    if (chart) box.append(chart);
+    box.append(
+      el('div', {
+        className: 'note',
+        textContent:
+          'Score per completed round (best ' + Math.min(...st.scores) + ', worst ' + Math.max(...st.scores) + ').'
+      })
+    );
+  }
+  box.append(button('All stats \u203a', () => go('stats'), { className: 'tool' }));
 }
 
 function roundDetail(s) {

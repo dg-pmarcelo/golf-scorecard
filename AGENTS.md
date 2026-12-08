@@ -47,6 +47,8 @@ Instructions for AI coding agents (Claude, Kiro, others) and humans.
   unit tests inject `fetch`, browser tests use `page.route` with `tests/fixtures/opengolfapi/`.
 - `js/domain/course-fill.js`: filling pars from a course or an earlier round (pure).
 - `js/domain/backup.js`: when to show the backup reminder (pure).
+- `js/domain/insights.js`: numbers for the Stats screen (trends, scoring by par, fairway misses,
+  putting, bests). Pure, unit tested. `js/ui/chart.js`: small SVG line chart.
 - `js/ui/share.js`: saving files (share sheet on iPhone, download elsewhere).
 - `js/ui/`: DOM helpers (`dom.js`), hash router (`router.js`), theme, effects (celebrations,
   haptics, wake lock), and one module per screen in `js/ui/views/`.
@@ -59,7 +61,7 @@ Instructions for AI coding agents (Claude, Kiro, others) and humans.
 
 ## Conventions
 - Build DOM with `el()`/`button()` from `js/ui/dom.js`; never assign user text to `innerHTML`.
-- Element ids must not equal a view name (`hole`, `card`, `history`, `settings`), or the
+- Element ids must not equal a view name (`hole`, `card`, `history`, `stats`, `settings`), or the
   browser scrolls to them on navigation.
 - Rules and calculations go in `js/domain/` with unit tests, not in view code.
 - Outside network access is limited by the CSP in `index.html` to `api.opengolfapi.org`.

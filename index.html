@@ -28,12 +28,21 @@
       </header>
       <div class="navrow">
         <button class="tool" data-go="history">History</button>
+        <button class="tool" data-go="stats">Stats</button>
         <button class="tool" data-go="settings">Settings</button>
       </div>
       <input type="text" id="roundName" class="name" placeholder="Course / round name" aria-label="Round name" />
       <div id="coursePanel" class="coursepanel"></div>
       <div id="cardBody"></div>
       <div class="totals" id="totals"></div>
+    </section>
+
+    <section id="view-stats" hidden>
+      <header>
+        <button class="tool" data-go="card">&lsaquo; Card</button>
+        <h1>Stats</h1>
+      </header>
+      <div id="statsBody"></div>
     </section>
 
     <section id="view-settings" hidden>

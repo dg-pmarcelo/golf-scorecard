@@ -1,8 +1,8 @@
-// Hash routing between screens: #hole (default), #card, #history, #settings.
+// Hash routing between screens: #hole (default), #card, #history, #stats, #settings.
 // Each screen is a <section id="view-NAME">. Element ids must not equal a view name,
 // or the browser scrolls to that element when the hash changes.
 
-export const VIEWS = ['hole', 'card', 'history', 'settings'];
+export const VIEWS = ['hole', 'card', 'history', 'stats', 'settings'];
 
 import { byId } from './dom.js';
 
