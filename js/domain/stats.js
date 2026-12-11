@@ -25,6 +25,8 @@ export function summary(round) {
     played: 0,
     score: 0,
     shanks: 0,
+    beers: 0,
+    soju: 0,
     putts: 0,
     vs: 0,
     vsHoles: 0,
@@ -35,6 +37,8 @@ export function summary(round) {
   };
   for (const h of round.holes) {
     s.shanks += num(h.shanks);
+    s.beers += num(h.beers);
+    s.soju += num(h.soju);
     s.putts += num(h.putts);
     if (h.scoringZone === 'pass') s.scoringZone++;
     if (h.convert === 'pass') s.convert++;

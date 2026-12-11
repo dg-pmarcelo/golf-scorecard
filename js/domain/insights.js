@@ -124,3 +124,53 @@ export function bests(rounds) {
   }
   return { bestRound, bestNine, fewestPutts };
 }
+
+/** Drinks logged on a hole. */
+const drinksOn = (h) => (h.beers || 0) + (h.soju || 0);
+
+export const DRINK_BUCKETS = [
+  { label: '0 drinks', min: 0, max: 0 },
+  { label: '1–2 drinks', min: 1, max: 2 },
+  { label: '3+ drinks', min: 3, max: Infinity }
+];
+
+/**
+ * Drinking vs scoring.
+ * - perRound: beers and soju per completed round (oldest first).
+ * - byDrinks: average strokes over par on holes played with 0, 1-2 or 3+ drinks so far that
+ *   round (counting the hole's own drinks), over every hole with par and score.
+ * - nines: per completed round with par on every hole, average drinks and strokes over par on the
+ *   front and back nine. Null when there's no such round.
+ * - any: whether any drink was logged at all.
+ * @param {Round[]} rounds
+ */
+export function drinkInsights(rounds) {
+  const perRound = rounds.filter(complete).map((r) => {
+    const s = summary(r);
+    return { id: r.id, date: r.date, beers: s.beers, soju: s.soju, total: s.beers + s.soju };
+  });
+
+  const buckets = DRINK_BUCKETS.map(() => /** @type {number[]} */ ([]));
+  let any = false;
+  for (const r of rounds) {
+    let soFar = 0;
+    for (const h of r.holes) {
+      soFar += drinksOn(h);
+      if (drinksOn(h)) any = true;
+      const vs = vsPar(h);
+      if (vs === null) continue;
+      buckets[DRINK_BUCKETS.findIndex((b) => soFar >= b.min && soFar <= b.max)].push(vs);
+    }
+  }
+  const byDrinks = DRINK_BUCKETS.map((b, i) => ({ label: b.label, holes: buckets[i].length, avgVs: avg(buckets[i]) }));
+
+  const withPar = rounds.filter((r) => complete(r) && r.holes.every((h) => h.par));
+  const nine = (from) => {
+    const drinks = withPar.map((r) => r.holes.slice(from, from + 9).reduce((a, h) => a + drinksOn(h), 0));
+    const vs = withPar.map((r) => r.holes.slice(from, from + 9).reduce((a, h) => a + (vsPar(h) ?? 0), 0));
+    return { drinks: avg(drinks) ?? 0, vs: avg(vs) ?? 0 };
+  };
+  const nines = withPar.length ? { rounds: withPar.length, front: nine(0), back: nine(9) } : null;
+
+  return { any, perRound, byDrinks, nines };
+}

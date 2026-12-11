@@ -40,6 +40,7 @@ export function renderSettings() {
       'autoAdvance',
       'Auto-advance after entering a score',
       'Moves to the next hole shortly after your last score tap.'
-    )
+    ),
+    toggle('showDrinks', 'Track drinks', 'Beer and soju counters on each hole, with totals and stats.')
   );
 }

@@ -23,7 +23,17 @@ test('csvField defuses spreadsheet formulas but keeps negative numbers', () => {
 test('toCsv writes a header and one row per hole', () => {
   const r = round(
     [
-      hole({ par: 4, fairway: 'left', scoringZone: 'pass', convert: 'fail', shanks: 1, putts: 2, score: 5 }),
+      hole({
+        par: 4,
+        fairway: 'left',
+        scoringZone: 'pass',
+        convert: 'fail',
+        shanks: 1,
+        putts: 2,
+        score: 5,
+        beers: 1,
+        soju: 2
+      }),
       hole({ par: 3, fairway: 'hit', scoringZone: 'pass', putts: 1, score: 2 }),
       hole(),
       hole({ fairway: 'short', score: 4 })
@@ -33,9 +43,9 @@ test('toCsv writes a header and one row per hole', () => {
   const lines = toCsv([r]).split('\r\n');
   assert.equal(lines[0], CSV_HEADER.join(','));
   assert.equal(lines.length, 1 + 18 + 1); // header, holes, trailing newline
-  assert.equal(lines[1], '2026-01-02,"Pebble, North",1,4,left,pass,fail,1,2,5,1');
-  assert.equal(lines[2], '2026-01-02,"Pebble, North",2,3,,pass,,,1,2,-1'); // par 3: no fairway
-  assert.equal(lines[3], '2026-01-02,"Pebble, North",3,,,,,,,,');
-  assert.equal(lines[4], '2026-01-02,"Pebble, North",4,,short,,,,,4,'); // no par: keep fairway, no vs par
+  assert.equal(lines[1], '2026-01-02,"Pebble, North",1,4,left,pass,fail,1,2,5,1,1,2');
+  assert.equal(lines[2], '2026-01-02,"Pebble, North",2,3,,pass,,,1,2,-1,,'); // par 3: no fairway
+  assert.equal(lines[3], '2026-01-02,"Pebble, North",3,,,,,,,,,,');
+  assert.equal(lines[4], '2026-01-02,"Pebble, North",4,,short,,,,,4,,,'); // no par: keep fairway, no vs par
   assert.equal(lines[19], '');
 });

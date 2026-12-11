@@ -29,6 +29,8 @@ test('entries are saved as typed values under the data key', async ({ page }) =>
     scoringZone: 'pass',
     convert: null,
     shanks: null,
+    beers: null,
+    soju: null,
     putts: 1,
     score: 4
   });
@@ -38,7 +40,14 @@ test('settings are saved separately from rounds', async ({ page }) => {
   await page.goto('/#settings');
   await view(page, 'settings').locator('select').selectOption('dark');
   const { data, settings, keys } = await stored(page);
-  expect(settings).toEqual({ version: 1, autoAdvance: true, celebrations: true, theme: 'dark', lastBackup: null });
+  expect(settings).toEqual({
+    version: 1,
+    autoAdvance: true,
+    celebrations: true,
+    showDrinks: true,
+    theme: 'dark',
+    lastBackup: null
+  });
   expect(data).toBeNull(); // no round data written just by changing a setting
   expect(keys).toEqual([KEYS.settings]);
 });

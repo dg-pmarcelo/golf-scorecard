@@ -5,12 +5,13 @@
 //   { version: 1, currentRoundId: string, rounds: Round[] }   (at least one round)
 //   Round: { id: string, name: string, date: 'YYYY-MM-DD', currentHole: 0..17, holes: Hole[18],
 //            course: { id, name, source } | null }   (course: where the pars came from, if looked up)
-//   Hole:  { par, shanks, putts, score: integer | null,
+//   Hole:  { par, shanks, putts, score, beers, soju: integer | null,
 //            fairway: 'hit' | 'left' | 'right' | 'short' | null,
 //            scoringZone, convert: 'pass' | 'fail' | null }
 //
 // Settings (version 1):
-//   { version: 1, autoAdvance: boolean, celebrations: boolean, theme: 'system' | 'light' | 'dark',
+//   { version: 1, autoAdvance: boolean, celebrations: boolean, showDrinks: boolean,
+//     theme: 'system' | 'light' | 'dark',
 //     lastBackup: { at: ISO string, fingerprint: string } | null }
 //
 // Backup file (JSON export):
@@ -31,6 +32,8 @@ import { validateCourse, isCourseId, cleanText, COURSE_SOURCE } from './course.j
  * @property {Game | null} scoringZone
  * @property {Game | null} convert
  * @property {number | null} shanks
+ * @property {number | null} beers
+ * @property {number | null} soju
  * @property {number | null} putts
  * @property {number | null} score
  */
@@ -53,6 +56,7 @@ import { validateCourse, isCourseId, cleanText, COURSE_SOURCE } from './course.j
  * @typedef {object} Settings
  * @property {number} version
  * @property {boolean} autoAdvance
+ * @property {boolean} showDrinks  show the Drinks row and Beer/Soju card rows
  * @property {boolean} celebrations
  * @property {'system' | 'light' | 'dark'} theme
  * @property {{ at: string, fingerprint: string } | null} lastBackup  when a JSON backup was last saved
@@ -72,6 +76,8 @@ export const newHole = () => ({
   scoringZone: null,
   convert: null,
   shanks: null,
+  beers: null,
+  soju: null,
   putts: null,
   score: null
 });
@@ -106,6 +112,7 @@ export const defaultSettings = () => ({
   version: SCHEMA_VERSION,
   autoAdvance: true,
   celebrations: true,
+  showDrinks: true,
   theme: 'system',
   lastBackup: null
 });
@@ -138,6 +145,8 @@ function validateHole(h, path) {
     convert: oneOfOrNull(h.convert, GAME_VALUES, `${path}.convert`),
     // Added after launch: holes saved before then have no shanks field.
     shanks: intOrNull(h.shanks ?? null, `${path}.shanks`, 0, 99),
+    beers: intOrNull(h.beers ?? null, `${path}.beers`, 0, 99),
+    soju: intOrNull(h.soju ?? null, `${path}.soju`, 0, 99),
     putts: intOrNull(h.putts, `${path}.putts`, 0, 99),
     score: intOrNull(h.score, `${path}.score`, 1, 99)
   };
@@ -192,6 +201,7 @@ export function validateSettings(s) {
     version: SCHEMA_VERSION,
     autoAdvance: typeof s.autoAdvance === 'boolean' ? s.autoAdvance : d.autoAdvance,
     celebrations: typeof s.celebrations === 'boolean' ? s.celebrations : d.celebrations,
+    showDrinks: typeof s.showDrinks === 'boolean' ? s.showDrinks : d.showDrinks,
     theme: THEMES.includes(s.theme) ? s.theme : d.theme,
     lastBackup: validLastBackup(s.lastBackup)
   };

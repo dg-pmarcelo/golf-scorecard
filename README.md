@@ -6,6 +6,8 @@ Restore with Import, which can pick the file from iCloud Drive. Export > CSV is 
 The History page reminds you when rounds have changed and the last backup is a week old (or never).
 
 Rows: Par, Fairway hit, Scoring Zone, Convert, Shanks, Putts, Score.
+Drinks: beer and soju counters on each hole (Settings > Track drinks to hide them). Stats show drinks per
+round, score by drinks so far, and front vs back nine.
 
 - Scoring Zone: reach the 100-yard mark in par minus 2 shots (par 5 in 3, par 4 in 2, par 3 in 1).
 - Convert: hole out in 3 shots from 100 yards.

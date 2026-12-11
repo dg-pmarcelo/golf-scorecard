@@ -60,7 +60,8 @@ function roundDetail(s) {
     'FW ' + s.fairways + '/' + s.fairwayChances,
     'Zone ' + s.scoringZone,
     'Convert ' + s.convert,
-    'Shanks ' + s.shanks
+    'Shanks ' + s.shanks,
+    ...(state.settings.showDrinks && s.beers + s.soju ? [`${s.beers} \ud83c\udf7a`, `${s.soju} \ud83e\udd43`] : [])
   ].join(' \u00b7 ');
 }
 

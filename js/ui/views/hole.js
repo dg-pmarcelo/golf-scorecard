@@ -88,6 +88,32 @@ function stepper(round, hole, field, min) {
   ]);
 }
 
+/** A small − n + counter for one drink type, logged on this hole. */
+function drinkCounter(round, hole, field, emoji, name) {
+  const bump = (delta) => {
+    buzz();
+    const value = stepped(hole, field, 0, delta);
+    if (value !== undefined) actions.setHoleField(round.currentHole, field, value);
+  };
+  return el('div', { className: 'drink' }, [
+    el('span', { className: 'emoji', textContent: emoji, 'aria-hidden': 'true' }),
+    button('\u2212', () => bump(-1), { className: 'opt mini', 'aria-label': 'Decrease ' + name }),
+    el('span', { className: 'dval', 'aria-label': name + ' this hole', textContent: String(hole[field] ?? 0) }),
+    button('+', () => bump(1), { className: 'opt mini', 'aria-label': 'Increase ' + name })
+  ]);
+}
+
+function drinksPanel(round, hole) {
+  const s = summary(round);
+  const ctl = el('div', { className: 'ctl drinks' }, [
+    drinkCounter(round, hole, 'beers', '\ud83c\udf7a', 'beer'),
+    drinkCounter(round, hole, 'soju', '\ud83e\udd43', 'soju')
+  ]);
+  const p = panel('Drinks', `Round: ${s.beers}\ud83c\udf7a ${s.soju}\ud83e\udd43`, ctl);
+  p.classList.add('drinks-panel');
+  return p;
+}
+
 function panel(label, sub, ctl) {
   const l = el('div', { className: 'plabel', textContent: label });
   if (sub) l.appendChild(el('span', { className: 'sub', textContent: sub }));
@@ -178,6 +204,7 @@ export function renderHole() {
   view.appendChild(panel('Shanks', '', stepper(round, hole, 'shanks', 0)));
   view.appendChild(panel('Putts', '', stepper(round, hole, 'putts', 0)));
   view.appendChild(panel('Score', '', stepper(round, hole, 'score', 1)));
+  if (state.settings.showDrinks) view.appendChild(drinksPanel(round, hole));
 
   const prev = button(
     '\u2190',

@@ -67,7 +67,7 @@ test('mark cells cycle and wrap back to blank', () => {
 test('rows are in scorecard order', () => {
   assert.deepEqual(
     ROWS.map((r) => r.id),
-    ['par', 'fairway', 'scoringZone', 'convert', 'shanks', 'putts', 'score']
+    ['par', 'fairway', 'scoringZone', 'convert', 'shanks', 'putts', 'score', 'beers', 'soju']
   );
   assert.equal(rowById('scoringZone').label, 'Scoring Zone');
 });

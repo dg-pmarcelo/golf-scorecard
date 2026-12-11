@@ -1,6 +1,6 @@
 // Stats view: trends across completed rounds, scoring by par, fairway misses, putting, bests.
 import { fmtVs } from '../../domain/rules.js';
-import { roundSeries, scoringByPar, fairwayResults, putting, bests } from '../../domain/insights.js';
+import { roundSeries, scoringByPar, fairwayResults, putting, bests, drinkInsights } from '../../domain/insights.js';
 import { state } from '../../state.js';
 import { el, byId, clear } from '../dom.js';
 import { lineChart } from '../chart.js';
@@ -143,6 +143,56 @@ function bestsSection(rounds) {
   );
 }
 
+const signed = (v) => (v === null ? '\u2013' : fmtVs(Math.round(v * 100) / 100));
+
+function drinksSection(rounds) {
+  const d = drinkInsights(rounds);
+  if (!d.any)
+    return section('Drinks', [note('Log beers and soju on the hole screen to see how they line up with your score.')]);
+  const children = [];
+  if (d.perRound.length) {
+    const avgOf = (k) => one(d.perRound.reduce((a, r) => a + r[k], 0) / d.perRound.length);
+    children.push(
+      el('div', { className: 'metrics' }, [
+        metric({ label: 'Drinks per round', values: d.perRound.map((r) => r.total), format: one }),
+        el('div', { className: 'metric' }, [
+          el('div', { className: 'metric-head' }, [el('span', { textContent: 'Average' })]),
+          el('div', { textContent: `${avgOf('beers')} \ud83c\udf7a beer` }),
+          el('div', { textContent: `${avgOf('soju')} \ud83e\udd43 soju` })
+        ])
+      ])
+    );
+  }
+  children.push(
+    el('h3', { textContent: 'Score by drinks so far' }),
+    ...d.byDrinks.map((b) =>
+      el('div', { className: 'bestrow' }, [
+        el('span', {}, [
+          b.label,
+          el('small', { className: 'note', textContent: `${b.holes} hole${b.holes === 1 ? '' : 's'}` })
+        ]),
+        el('b', { textContent: b.holes ? signed(b.avgVs) + ' per hole' : '\u2013' })
+      ])
+    )
+  );
+  if (d.nines) {
+    const n = d.nines;
+    children.push(
+      el('h3', { textContent: 'Front vs back nine' }),
+      el('div', { className: 'grid' }, [
+        el('div', {}, ['Front drinks', el('b', { textContent: one(n.front.drinks) })]),
+        el('div', {}, ['Back drinks', el('b', { textContent: one(n.back.drinks) })]),
+        el('div', {}, ['Front score', el('b', { textContent: signed(n.front.vs) })]),
+        el('div', {}, ['Back score', el('b', { textContent: signed(n.back.vs) })])
+      ])
+    );
+  }
+  children.push(
+    note('Strokes over par. "Drinks so far" counts drinks logged on that hole and earlier holes in the round.')
+  );
+  return section('Drinks', children);
+}
+
 export function renderStats() {
   const body = byId('statsBody');
   clear(body);
@@ -154,4 +204,5 @@ export function renderStats() {
     puttingSection(rounds),
     bestsSection(rounds)
   );
+  if (state.settings.showDrinks) body.append(drinksSection(rounds));
 }

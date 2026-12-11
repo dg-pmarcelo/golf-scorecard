@@ -27,6 +27,8 @@ test('newRound is 18 blank holes dated today', () => {
     scoringZone: null,
     convert: null,
     shanks: null,
+    beers: null,
+    soju: null,
     putts: null,
     score: null
   });
@@ -211,4 +213,19 @@ test('lastBackup is kept when valid and dropped when malformed', () => {
     assert.equal(validateSettings({ lastBackup: bad }).lastBackup, null);
   }
   assert.equal(defaultSettings().lastBackup, null);
+});
+
+test('holes saved before drinks existed load with drinks blank; showDrinks defaults on', () => {
+  const d = newData(NOW);
+  for (const h of d.rounds[0].holes) {
+    delete h.beers;
+    delete h.soju;
+  }
+  const v = validateData(d);
+  assert.equal(v.rounds[0].holes[0].beers, null);
+  assert.equal(v.rounds[0].holes[0].soju, null);
+  assert.equal(defaultSettings().showDrinks, true);
+  assert.equal(validateSettings({ showDrinks: false }).showDrinks, false);
+  d.rounds[0].holes[0].soju = -1;
+  assert.throws(() => validateData(d), /soju/);
 });

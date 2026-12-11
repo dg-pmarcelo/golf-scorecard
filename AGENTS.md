@@ -48,7 +48,7 @@ Instructions for AI coding agents (Claude, Kiro, others) and humans.
 - `js/domain/course-fill.js`: filling pars from a course or an earlier round (pure).
 - `js/domain/backup.js`: when to show the backup reminder (pure).
 - `js/domain/insights.js`: numbers for the Stats screen (trends, scoring by par, fairway misses,
-  putting, bests). Pure, unit tested. `js/ui/chart.js`: small SVG line chart.
+  putting, bests, drinks vs score). Pure, unit tested. `js/ui/chart.js`: small SVG line chart.
 - `js/ui/share.js`: saving files (share sheet on iPhone, download elsewhere).
 - `js/ui/`: DOM helpers (`dom.js`), hash router (`router.js`), theme, effects (celebrations,
   haptics, wake lock), and one module per screen in `js/ui/views/`.

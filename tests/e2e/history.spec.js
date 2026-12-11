@@ -100,9 +100,9 @@ test.describe('export and import', () => {
       .readFileSync(file, 'utf8')
       .replace(/^\ufeff/, '')
       .split('\r\n');
-    expect(lines[0]).toBe('date,round,hole,par,fairway,scoring_zone,convert,shanks,putts,score,vs_par');
+    expect(lines[0]).toBe('date,round,hole,par,fairway,scoring_zone,convert,shanks,putts,score,vs_par,beers,soju');
     expect(lines).toHaveLength(20);
-    expect(lines[1]).toBe('2026-01-01,"North, ""Old""",1,4,left,pass,fail,,2,5,1');
+    expect(lines[1]).toBe('2026-01-01,"North, ""Old""",1,4,left,pass,fail,,2,5,1,,');
     await expect(page.locator('#exportMenu')).toBeHidden();
   });
 

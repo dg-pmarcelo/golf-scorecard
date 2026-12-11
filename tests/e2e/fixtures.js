@@ -48,6 +48,8 @@ export const blankHole = (fields = {}) => ({
   scoringZone: null,
   convert: null,
   shanks: null,
+  beers: null,
+  soju: null,
   putts: null,
   score: null,
   ...fields

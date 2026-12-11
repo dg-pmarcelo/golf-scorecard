@@ -1,7 +1,7 @@
 // Card view: the full 18-hole scorecard as Front 9 / Back 9 tables plus a totals box.
 import { HOLES, ROWS, rowById, nextMark, fmtVs, scoringZoneTarget } from '../../domain/rules.js';
 import { total, summary, fairwayHoles } from '../../domain/stats.js';
-import { actions, currentRound } from '../../state.js';
+import { state, actions, currentRound } from '../../state.js';
 import { el, button, clear, byId } from '../dom.js';
 import { go } from '../router.js';
 import { renderCourseHints } from './course-search.js';
@@ -10,6 +10,9 @@ import { renderCourseHints } from './course-search.js';
 const SYMBOL = { hit: '\u2713', pass: '\u2713', fail: '\u2717', left: '\u2190', right: '\u2192', short: '\u2193' };
 
 const sumId = (row, from) => `sum-${row.id}-${from}`;
+
+/** Rows to show: Beer and Soju only when the Drinks setting is on. */
+const visibleRows = () => ROWS.filter((r) => !r.drink || state.settings.showDrinks);
 
 function paintMark(btn, row, hole) {
   const v = hole[row.id];
@@ -68,7 +71,7 @@ function buildNine(round, from, title) {
   }
   const head = el('tr', {}, [el('th', { className: 'label' }), ...holeNumbers, el('th', { textContent: title })]);
 
-  const rows = ROWS.map((row) => {
+  const rows = visibleRows().map((row) => {
     const cells = [];
     for (let h = from; h < from + 9; h++) {
       const label = row.label + ' hole ' + (h + 1);
@@ -89,7 +92,7 @@ function buildNine(round, from, title) {
 /** After typing in a number cell: update subtotals, Scoring Zone hints and totals in place. */
 function refreshDerived() {
   const round = currentRound();
-  for (const row of ROWS) {
+  for (const row of visibleRows()) {
     for (const from of [0, 9]) byId(sumId(row, from)).textContent = String(total(round, row, from, from + 9));
   }
   const sz = rowById('scoringZone');
@@ -114,6 +117,7 @@ function renderTotals(round) {
     ['Scoring Zone', t('scoringZone') + ' / ' + HOLES],
     ['Convert', t('convert') + ' / ' + HOLES]
   ];
+  if (state.settings.showDrinks) rows.push(['Beer', t('beers')], ['Soju', t('soju')]);
   const box = byId('totals');
   box.replaceChildren(...rows.map(([label, value]) => el('div', {}, [label, el('b', { textContent: String(value) })])));
 }
