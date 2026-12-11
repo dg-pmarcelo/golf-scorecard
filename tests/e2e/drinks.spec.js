@@ -1,7 +1,7 @@
 // Drinks: beer and soju counters per hole, totals, history, stats, and the setting to hide them.
 import { test, expect, view, openCard, holeButton as btn, holeTitle, seed, makeRound, dataOf } from './fixtures.js';
 
-const drinksRow = (page) => view(page, 'hole').locator('.panel', { hasText: 'Drinks' });
+const drinkRow = (page, label) => view(page, 'hole').locator('.drink-panel', { hasText: label });
 const count = (page, name) => view(page, 'hole').locator(`[aria-label="${name} this hole"]`);
 
 test('counters log drinks on the current hole and show the round total', async ({ page }) => {
@@ -12,13 +12,15 @@ test('counters log drinks on the current hole and show the round total', async (
   await btn(page, 'Increase soju').click();
   await expect(count(page, 'beer')).toHaveText('2');
   await expect(count(page, 'soju')).toHaveText('1');
-  await expect(drinksRow(page)).toContainText('Round: 2🍺 1🥃');
+  await expect(drinkRow(page, 'Beer')).toContainText('Round: 2');
+  await expect(drinkRow(page, 'Soju')).toContainText('Round: 1');
 
   await btn(page, 'Next hole').click();
   await expect(holeTitle(page)).toHaveText('Hole 2');
   await expect(count(page, 'beer')).toHaveText('0'); // per hole
   await btn(page, 'Increase beer').click();
-  await expect(drinksRow(page)).toContainText('Round: 3🍺 1🥃');
+  await expect(drinkRow(page, 'Beer')).toContainText('Round: 3');
+  await expect(drinkRow(page, 'Soju')).toContainText('Round: 1');
 
   await btn(page, 'Decrease beer').click();
   await btn(page, 'Decrease beer').click(); // can't go below 0
@@ -32,11 +34,14 @@ test('counters log drinks on the current hole and show the round total', async (
   await expect(page.locator('#totals')).toContainText(/Soju\s*1/);
 });
 
-test('the hole screen still fits a phone with the Drinks row', async ({ page }) => {
+test('the hole screen still fits a phone with the Beer and Soju rows', async ({ page }) => {
   await page.goto('/');
-  await expect(drinksRow(page)).toBeVisible();
-  const nav = await view(page, 'hole').locator('.holenav').boundingBox();
-  expect(nav.y + nav.height).toBeLessThanOrEqual(page.viewportSize().height);
+  await expect(drinkRow(page, 'Beer')).toBeVisible();
+  await expect(drinkRow(page, 'Soju')).toBeVisible();
+  await btn(page, 'Par 4').click(); // fairway row showing too
+  // The arrow bar is pinned to the bottom, so check the page itself doesn't scroll.
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  expect(height).toBeLessThanOrEqual(page.viewportSize().height);
 });
 
 test('history lists drinks for the round', async ({ page }) => {
@@ -71,7 +76,7 @@ test('turning drinks off hides them everywhere and keeps the data', async ({ pag
   await view(page, 'settings').locator('label.setting', { hasText: 'Track drinks' }).locator('input').uncheck();
 
   await page.goto('/#hole');
-  await expect(drinksRow(page)).toHaveCount(0);
+  await expect(view(page, 'hole').locator('.drink-panel')).toHaveCount(0);
   await page.goto('/#card');
   await expect(page.locator('#sum-beers-0')).toHaveCount(0);
   await expect(page.locator('#totals')).not.toContainText('Beer');

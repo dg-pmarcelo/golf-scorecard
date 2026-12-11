@@ -145,6 +145,7 @@ test('shanks stepper counts from 0 and shows in the card totals', async ({ page 
 });
 
 test('the hole screen still fits a phone without scrolling', async ({ page }) => {
-  const nav = await view(page, 'hole').locator('.holenav').boundingBox();
-  expect(nav.y + nav.height).toBeLessThanOrEqual(page.viewportSize().height);
+  // The arrow bar is pinned to the bottom, so check the page itself doesn't scroll.
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  expect(height).toBeLessThanOrEqual(page.viewportSize().height);
 });

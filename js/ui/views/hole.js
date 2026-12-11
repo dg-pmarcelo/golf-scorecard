@@ -88,29 +88,20 @@ function stepper(round, hole, field, min) {
   ]);
 }
 
-/** A small − n + counter for one drink type, logged on this hole. */
-function drinkCounter(round, hole, field, emoji, name) {
+/** One drink row (Beer or Soju): − count + for this hole, with the round total underneath the label. */
+function drinkRow(round, hole, field, label, name) {
   const bump = (delta) => {
     buzz();
     const value = stepped(hole, field, 0, delta);
     if (value !== undefined) actions.setHoleField(round.currentHole, field, value);
   };
-  return el('div', { className: 'drink' }, [
-    el('span', { className: 'emoji', textContent: emoji, 'aria-hidden': 'true' }),
-    button('\u2212', () => bump(-1), { className: 'opt mini', 'aria-label': 'Decrease ' + name }),
-    el('span', { className: 'dval', 'aria-label': name + ' this hole', textContent: String(hole[field] ?? 0) }),
-    button('+', () => bump(1), { className: 'opt mini', 'aria-label': 'Increase ' + name })
+  const ctl = el('div', { className: 'ctl' }, [
+    button('\u2212', () => bump(-1), { className: 'opt step drinkstep', 'aria-label': 'Decrease ' + name }),
+    el('div', { className: 'val drinkval', 'aria-label': name + ' this hole', textContent: String(hole[field] ?? 0) }),
+    button('+', () => bump(1), { className: 'opt step drinkstep', 'aria-label': 'Increase ' + name })
   ]);
-}
-
-function drinksPanel(round, hole) {
-  const s = summary(round);
-  const ctl = el('div', { className: 'ctl drinks' }, [
-    drinkCounter(round, hole, 'beers', '\ud83c\udf7a', 'beer'),
-    drinkCounter(round, hole, 'soju', '\ud83e\udd43', 'soju')
-  ]);
-  const p = panel('Drinks', `Round: ${s.beers}\ud83c\udf7a ${s.soju}\ud83e\udd43`, ctl);
-  p.classList.add('drinks-panel');
+  const p = panel(label, 'Round: ' + summary(round)[field], ctl);
+  p.classList.add('drink-panel');
   return p;
 }
 
@@ -204,7 +195,10 @@ export function renderHole() {
   view.appendChild(panel('Shanks', '', stepper(round, hole, 'shanks', 0)));
   view.appendChild(panel('Putts', '', stepper(round, hole, 'putts', 0)));
   view.appendChild(panel('Score', '', stepper(round, hole, 'score', 1)));
-  if (state.settings.showDrinks) view.appendChild(drinksPanel(round, hole));
+  if (state.settings.showDrinks) {
+    view.appendChild(drinkRow(round, hole, 'beers', 'Beer \ud83c\udf7a', 'beer'));
+    view.appendChild(drinkRow(round, hole, 'soju', 'Soju \ud83e\udd43', 'soju'));
+  }
 
   const prev = button(
     '\u2190',
